@@ -109,6 +109,10 @@ type Settings struct {
 	// onde a pessoa disse que ele está ("sala", "quarto", "outro" ou "")
 	RadonPort  string `json:"radonPort,omitempty"`
 	RadonPlace string `json:"radonPlace,omitempty"`
+	// 2.107.0 (radonrooms.go): cômodos criados ou renomeados pela pessoa e
+	// até quando ela já respondeu o "Voltou depois de X sem leitura"
+	RadonRooms   []RadonRoom `json:"radonRooms,omitempty"`
+	RadonBackAck int64       `json:"radonBackAck,omitempty"`
 }
 
 func defaultSettings() Settings {
