@@ -86,8 +86,9 @@ async function part2() {
   try { pw = require("playwright"); } catch { pw = require("playwright-core"); }
   const VIEWS = ["agora", "resumo", "gmc", "radiacode", "radonscan", "graficos", "fundo", "alertas", "fora", "medir", "chuva", "config"];
   // "posicao" (2.101.15, item 138): Posição escrita pela pessoa na calibração e no histórico da Atividade (Bq)
+  // "comodos" (2.107.0): painel de trocar cômodo, cômodo novo, editar cômodos, trecho em correção e o "Desfazer"
   // "atualizador" (2.106.5): a janela da versão nova em cada estado (procurando, baixando…)
-  const SCEN = ["", "casa", "atencao", "alarme", "perigo", "fonte", "picorc", "saturado", "saida", "cs137", "desconecta", "posicao", "atualizador"];
+  const SCEN = ["", "casa", "atencao", "alarme", "perigo", "fonte", "picorc", "saturado", "saida", "cs137", "desconecta", "posicao", "atualizador", "comodos"];
   const b = await pw.chromium.launch(process.env.RADLOG_CHROME ? { channel: process.env.RADLOG_CHROME } : {});
   const found = new Map(), errs = new Set();
   let scans = 0;
@@ -124,7 +125,7 @@ async function part2() {
         for (const el of document.querySelectorAll("[title],[aria-label],[placeholder]")) for (const a of ["title", "aria-label", "placeholder"]) {
           const t = el.getAttribute(a); if (t && re.test(t) && !el.closest("[data-no-tr]")) out.push("@" + a + ": " + t.replace(/\s+/g, " ").slice(0, 200));
         }
-        for (const el of document.querySelectorAll("option")) { const t = el.textContent.trim(); if (re.test(t)) out.push(t.slice(0, 200)); }
+        for (const el of document.querySelectorAll("option")) { const t = el.textContent.trim(); if (re.test(t) && !el.closest("[data-no-tr]")) out.push(t.slice(0, 200)); }
         return out;
       }, PT.source);
       for (const t of r) if (!found.has(t) && !okText(t.replace(/^@[\w-]+: /, "")) && PT.test(t.replace(/[\u2068\u2069]/g, ""))) found.set(t, `${sc || "normal"}/${where}`);
@@ -134,6 +135,34 @@ async function part2() {
       for (const [x, y, w, h] of boxes.slice(0, 10)) for (let i = 1; i < 10; i++) { await p.mouse.move(x + (w * i) / 10, y + h / 2); await p.waitForTimeout(40); await scan(where + "/hover"); }
       await p.mouse.move(2, 2);
     };
+    if (sc === "comodos") {
+      await p.evaluate(() => showView("radonscan")); await p.waitForTimeout(400);
+      const step = async (sel, w) => { await p.click(sel, { timeout: 2000 }); await p.waitForTimeout(200); await scan(`comodos/${w}`); };
+      await scan("comodos/0");
+      await step("[data-rn-back=no]", "buraco");
+      await step("[data-rn-pick=sala]", "sala");
+      await step("[data-rn-ok]", "desfazer");
+      await step("[data-rn-open]", "painel");
+      await step("[data-rn-new]", "novo");
+      await p.fill("#rnNewName", "Ateliê da Ana");
+      await step("[data-rn-create]", "criado");
+      await step("[data-rn-rooms]", "editar");
+      await step("[data-rn-rename=quarto]", "renomear");
+      await step("[data-rn-rename-cancel]", "renomear-cancelar");
+      await step("[data-rn-when='x']", "horario");
+      await step("[data-rn-when='30']", "30min");
+      await step("[data-rn-cancel]", "cancelar");
+      await step("[data-rn-fix]", "corrigir"); // o primeiro da lista é o atual (até agora)
+      await p.fill("#rnEdA", "23:59");
+      await step("[data-rn-fix-ok]", "corrigir-erro");
+      await step("[data-rn-fix-cancel]", "corrigir-cancelar");
+      await step("[data-rn-fix='1']", "corrigir2");
+      await step("[data-rn-fix-ok]", "corrigido");
+      await p.evaluate(() => showView("agora")); await p.waitForTimeout(300);
+      await scan("comodos/agora");
+      await ctx.close();
+      continue;
+    }
     if (sc === "atualizador") {
       const base = { current: "2.106.3", latest: "2.106.4", available: true, canAuto: true, checkedAt: Date.now(), notes: "- nota\n\n**English**\n\n- note", progress: 0.31, wait: "120 CPM" };
       const states = [{}, { skipped: true }, { state: "procurando" }, { state: "baixando" }, { state: "esperando" }, { state: "abrindo" }, { state: "erro", error: "a assinatura do SHA256SUMS.txt não confere; não vou instalar esta versão" }, { state: "erro", error: "download interrompido: unexpected EOF" }, { state: "cancelado" },

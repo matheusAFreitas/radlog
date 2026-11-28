@@ -107,8 +107,9 @@ the home background.
   card explains itself under "How it works".
 - **GQ RadonScan** (optional): radon in the air, in Bq/m³. The four averages
   the device keeps (1 hour, 1 day, 1 week, long term), the last week chart,
-  where it is (living room, bedroom, other) and each room's radon next to
-  the GMC-800 background. Read only; not part of the dose.
+  which room it is in (living room, bedroom, other or rooms you create,
+  with "since when" and stretches you can fix later) and each room's radon
+  next to the GMC-800 background. Read only; not part of the dose.
 - **Settings**: app alarms and levels, window and display (size, density,
   number on the tray icon, count blink), data, backup and cloud.
 

@@ -657,7 +657,7 @@ const I18N_EN = {
 "durante a chuva aparecem os traços do Pb-214 (295 e 352 keV) e do Bi-214 (609 keV), que somem devagar depois; o eletrodo aparece como uma faixa forte que começa e termina de repente.": "during the rain the Pb-214 (295 and 352 keV) and Bi-214 (609 keV) lines appear and fade slowly afterwards; the electrode shows up as a strong band that starts and ends suddenly.",
 "décadas": "decades",
 "economia de energia": "power saving",
-"em": "on",
+"em": "in",
 "em 1 hora, o limite anual do público (fora o fundo natural)": "in 1 hour, the public annual limit (excluding natural background)",
 "em breve": "coming soon",
 "em cada fase": "in each phase",
@@ -5091,7 +5091,52 @@ const I18N_EN = {
 "rajada suspeita em 30 dias": "suspicious burst in 30 days",
 "rajadas suspeitas em 30 dias": "suspicious bursts in 30 days",
 "login cancelado": "sign-in cancelled",
-"(aproximada)": "(approximate)"
+"(aproximada)": "(approximate)",
+"Trocar cômodo": "Change room",
+"Cômodo não escolhido": "Room not chosen",
+"Na Sala": "In the living room",
+"No Quarto": "In the bedroom",
+"Em Outro": "In Other",
+"na Sala": "in the living room",
+"no Quarto": "in the bedroom",
+"em Outro": "in Other",
+"Em": "In",
+"Para onde foi": "Where it went",
+"+ Novo cômodo": "+ New room",
+"Nome do cômodo": "Room name",
+"Nome do cômodo novo": "New room name",
+"Nome novo": "New name",
+"Criar": "Create",
+"Editar cômodos": "Edit rooms",
+"Desde quando": "Since when",
+"Desde que horas": "Since what time",
+"há 30 min": "30 min ago",
+"há 1 h": "1 h ago",
+"outro horário": "another time",
+"Escolha o cômodo.": "Choose the room.",
+"Escolha um horário que já passou.": "Choose a time that has already passed.",
+"Passa a contar como": "Counts as",
+"a partir de agora.": "from now on.",
+"As leituras desde": "Readings since",
+"Apagar só aparece em cômodo sem horas. Um cômodo com horas não some: os trechos dele mudam de cômodo pela lista \"Onde esteve\".": "Delete only shows for a room without hours. A room with hours doesn't go away: its stretches change room in the \"Where it was\" list.",
+"Onde esteve": "Where it was",
+"Começo": "Start",
+"O fim precisa ser depois do começo.": "The end has to be after the start.",
+"Trecho corrigido.": "Stretch corrected.",
+"Ele continuou": "Did it stay",
+"Estava em outro cômodo…": "It was in another room…",
+"Escolha onde o RadonScan está (em \"Trocar cômodo\", em cima). Com pelo menos um dia em cada cômodo, o radônio de cada um aparece aqui junto do fundo do GMC-800 no mesmo período.": "Choose where the RadonScan is (in \"Change room\", at the top). With at least a day in each room, each room's radon shows here next to the GMC-800 background for the same period.",
+"Clique numa faixa de cômodo (ou em \"Corrigir\" na lista) para mudar aquele trecho.": "Click a room band (or \"Fix\" in the list) to change that stretch.",
+"dá pra voltar no máximo 8 dias": "you can go back at most 8 days",
+"escreva um nome para o cômodo": "type a name for the room",
+"esse cômodo tem horas gravadas; mude os trechos dele antes": "this room has recorded hours; change its stretches first",
+"esse trecho mudou; abra a lista de novo": "this stretch changed; open the list again",
+"horário fora do período gravado": "time outside the recorded period",
+"não consegui desfazer": "couldn't undo",
+"não consegui gravar a correção": "couldn't save the correction",
+"não consegui gravar a troca de cômodo": "couldn't save the room change",
+"o fim precisa ser depois do começo": "the end has to be after the start",
+"os cômodos padrão não se apagam": "the default rooms can't be deleted"
 },
 "patterns": [
 [
@@ -9957,6 +10002,16 @@ const I18N_EN = {
 ]
 ],
 [
+"radonscan: trecho ",
+"^radonscan: trecho ((?:(?! · ).)+?)–((?:(?! · ).)+?) corrigido para ((?:(?! · ).)+?), ((?:(?! · ).)+?)–((?:(?! · ).)+?) \\(correção ((?:(?! · ).)+?)\\)$",
+"radonscan: stretch ${1}–${2} corrected to ${3}, ${4}–${5} (correction ${6})",
+[
+"radonscan: trecho ",
+" corrigido para ",
+" (correção "
+]
+],
+[
 "a partir de ",
 "^a partir de ((?:(?! · ).)+?) CPM \\(limite operacional configurado\\)$",
 "from ${1} CPM (configured operating limit)",
@@ -11247,6 +11302,22 @@ const I18N_EN = {
 ]
 ],
 [
+"radonscan: não gravei a correção de cômodo: ",
+"^radonscan: não gravei a correção de cômodo: ((?:(?! · ).)+?)$",
+"radonscan: room correction not saved: ${1}",
+[
+"radonscan: não gravei a correção de cômodo: "
+]
+],
+[
+"radonscan: não gravei a correção de trecho: ",
+"^radonscan: não gravei a correção de trecho: ((?:(?! · ).)+?)$",
+"radonscan: stretch correction not saved: ${1}",
+[
+"radonscan: não gravei a correção de trecho: "
+]
+],
+[
 "Medição de ",
 "^Medição de ((?:(?! · ).)+?): ((?:(?! · ).)+?) ± ((?:(?! · ).)+?) CPM sobre o fundo \\(((?:(?! · ).)+?)σ\\) — ((?:(?! · ).)+?)$",
 "Measurement of ${1}: ${2} ± ${3} CPM above background (${4}σ) — ${5}",
@@ -12234,6 +12305,16 @@ const I18N_EN = {
 ]
 ],
 [
+"radonscan: cômodo ",
+"^radonscan: cômodo ((?:(?! · ).)+?) desde ((?:(?! · ).)+?) \\(correção ((?:(?! · ).)+?)\\)$",
+"radonscan: room ${1} since ${2} (correction ${3})",
+[
+"radonscan: cômodo ",
+" desde ",
+" (correção "
+]
+],
+[
 "[demo] Perigo: ",
 "^\\[demo\\] Perigo: ((?:(?! · ).)+?) CPM \\(a partir de ((?:(?! · ).)+?)\\)$",
 "[demo] Danger: ${1} CPM (from ${2})",
@@ -12784,6 +12865,15 @@ const I18N_EN = {
 ]
 ],
 [
+"nome comprido demais (até ",
+"^nome comprido demais \\(até ((?:(?! · ).)+?) letras\\)$",
+"name too long (up to ${1} letters)",
+[
+"nome comprido demais (até ",
+" letras)"
+]
+],
+[
 "(travado: valor ",
 "^\\(travado: valor ((?:(?! · ).)+?) não reconhecido\\)$",
 "(locked: value ${1} not recognized)",
@@ -13040,6 +13130,14 @@ const I18N_EN = {
 "SETDATETIME: unexpected answer 0x${1}",
 [
 "SETDATETIME: resposta inesperada 0x"
+]
+],
+[
+"radonscan: não desfiz a correção ",
+"^radonscan: não desfiz a correção ((?:(?! · ).)+?): ((?:(?! · ).)+?)$",
+"radonscan: correction ${1} not undone: ${2}",
+[
+"radonscan: não desfiz a correção "
 ]
 ],
 [
@@ -14768,6 +14866,32 @@ const I18N_EN = {
 ]
 ],
 [
+"desde o começo do buraco (",
+"^desde o começo do buraco \\(((?:(?! · ).)+?)\\)$",
+"since the gap started (${1})",
+[
+"desde o começo do buraco ("
+]
+],
+[
+"Voltou depois de ",
+"^Voltou depois de ((?:(?! · ).)+?) sem leitura$",
+"Came back after ${1} without readings",
+[
+"Voltou depois de ",
+" sem leitura"
+]
+],
+[
+"radonscan: correção ",
+"^radonscan: correção ((?:(?! · ).)+?) desfeita$",
+"radonscan: correction ${1} undone",
+[
+"radonscan: correção ",
+" desfeita"
+]
+],
+[
 "Lacunas de 10 min ou mais (",
 "^Lacunas de 10 min ou mais \\(((?:(?! · ).)+?)$",
 "Gaps of 10 min or more (${1}",
@@ -16042,6 +16166,14 @@ const I18N_EN = {
 ]
 ],
 [
+"(",
+"^\\(((?:(?! · ).)+?)\\) passam a contar como$",
+"(${1}) now count as",
+[
+") passam a contar como"
+]
+],
+[
 "não é um backup válido: ",
 "^não é um backup válido: ((?:(?! · ).)+?)$",
 "not a valid backup: ${1}",
@@ -16721,6 +16853,14 @@ const I18N_EN = {
 "download interrupted: ${1}",
 [
 "download interrompido: "
+]
+],
+[
+"radonscan: cômodo novo ",
+"^radonscan: cômodo novo ((?:(?! · ).)+?)$",
+"radonscan: new room ${1}",
+[
+"radonscan: cômodo novo "
 ]
 ],
 [
@@ -19812,6 +19952,15 @@ const I18N_EN = {
 ]
 ],
 [
+"Certo: as ",
+"^Certo: as ((?:(?! · ).)+?) ficam$",
+"OK: the ${1} stay",
+[
+"Certo: as ",
+" ficam"
+]
+],
+[
 "Choveu das ",
 "^Choveu das ((?:(?! · ).)+?) às ((?:(?! · ).)+?)$",
 "It rained from ${1} to ${2}",
@@ -20294,6 +20443,14 @@ const I18N_EN = {
 "${1} did not open (${2})",
 [
 " não abriu ("
+]
+],
+[
+"Corrigir: ",
+"^Corrigir: ((?:(?! · ).)+?), ((?:(?! · ).)+?) a ((?:(?! · ).)+?)$",
+"Fix: ${1}, ${2} to ${3}",
+[
+"Corrigir: "
 ]
 ],
 [
@@ -22235,6 +22392,14 @@ const I18N_EN = {
 ]
 ],
 [
+"(de ",
+"^\\(de ((?:(?! · ).)+?) a ((?:(?! · ).)+?)\\)$",
+"(from ${1} to ${2})",
+[
+"(de "
+]
+],
+[
 "fundo ",
 "^fundo ((?:(?! · ).)+?) ± ((?:(?! · ).)+?)$",
 "background ${1} ± ${2}",
@@ -22615,6 +22780,14 @@ const I18N_EN = {
 "· limit ${1}",
 [
 "· limite "
+]
+],
+[
+"",
+"^((?:(?! · ).)+?) · de ((?:(?! · ).)+?) a ((?:(?! · ).)+?)$",
+"${1} · from ${2} to ${3}",
+[
+" · de "
 ]
 ],
 [

@@ -572,7 +572,7 @@ func (a *App) radonPlaceEvents() []radonPlaceEvent {
 	var out []radonPlaceEvent
 	for _, ln := range strings.Split(string(b), "\n") {
 		f := strings.Split(strings.TrimSpace(ln), ",")
-		if len(f) != 2 || !radonPlaces[f[1]] {
+		if len(f) != 2 || (f[1] != "" && !radonIDOK(f[1])) {
 			continue
 		}
 		if t, err := time.Parse(time.RFC3339, f[0]); err == nil {
