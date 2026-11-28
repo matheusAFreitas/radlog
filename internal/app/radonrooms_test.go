@@ -270,3 +270,27 @@ func TestRadonSpansStopAtMove(t *testing.T) {
 		t.Fatalf("%+v", str)
 	}
 }
+
+// correção que começa segundos antes de uma linha ao vivo: o trecho novo
+// começa na hora da correção, não na linha seguinte (o CI do Windows pegou
+// isso com "desde" 10 s antes da hora cheia)
+func TestRadonStretchShortHead(t *testing.T) {
+	t0 := time.Date(2026, 11, 28, 10, 0, 0, 0, time.Local)
+	ms := func(d time.Duration) int64 { return t0.Add(d).UnixMilli() }
+	var rows []RadonRow
+	for h := 0; h < 10; h++ {
+		rows = append(rows, RadonRow{T: ms(time.Duration(h) * time.Hour), Place: "sala", Hour: 0.5})
+	}
+	now := t0.Add(10*time.Hour + 59*time.Minute + 50*time.Second)
+	since := ms(7*time.Hour + 59*time.Minute + 50*time.Second)
+	sp := radonApplyFixes(radonSpans(rows, nil, now), []radonFix{{From: since, To: now.UnixMilli(), Place: "quarto"}})
+	str := radonPlaceStretches(sp)
+	if len(str) != 2 || str[0].To != since || str[1].From != since || str[1].Place != "quarto" {
+		t.Fatalf("%+v", str)
+	}
+	// a ponta curta no fim (entre a troca e a próxima leitura) continua indo pro trecho de antes
+	sp = []radonSpan{{From: 0, To: 3600e3, Place: "sala"}, {From: 3600e3, To: 3600e3 + 20e3, Place: "quarto"}}
+	if str := radonPlaceStretches(sp); len(str) != 1 || str[0].To != 3600e3+20e3 {
+		t.Fatalf("%+v", str)
+	}
+}

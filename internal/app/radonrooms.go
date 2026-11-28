@@ -296,8 +296,11 @@ func radonSpanStats(sp []radonSpan, gmcMean func(from, to time.Time) (float64, i
 // leitura) fica com o trecho de antes.
 func radonPlaceStretches(sp []radonSpan) []RadonStretch {
 	var out []RadonStretch
-	for _, s := range sp {
-		if n := len(out); n > 0 && (out[n-1].Place == s.Place || s.To-s.From < radonTouch) {
+	for i, s := range sp {
+		// o pedaço curto que começa uma correção (o pedaço seguinte é do
+		// mesmo cômodo) não some: é o começo do trecho novo
+		short := s.To-s.From < radonTouch && !(i+1 < len(sp) && sp[i+1].Place == s.Place)
+		if n := len(out); n > 0 && (out[n-1].Place == s.Place || short) {
 			out[n-1].To = max(out[n-1].To, s.To)
 			continue
 		}
