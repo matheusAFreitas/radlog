@@ -410,7 +410,7 @@ func (a *App) radonLoadSaved() {
 // no máximo radonGapMax; as da memória valem a hora delas), a média de 1
 // hora no tempo e o fundo do GMC-800 em casa no mesmo período.
 func radonPlaceStats(rows []RadonRow, now time.Time, gmcMean func(from, to time.Time) (float64, int)) []RadonPlaceStat {
-	return radonSpanStats(radonSpans(rows, now), gmcMean)
+	return radonSpanStats(radonSpans(rows, nil, now), gmcMean)
 }
 
 // radonGmcMean é o CPM médio do GMC-800 em casa (fora das medições) entre

@@ -138,16 +138,38 @@ func (a *App) radonPlaceOK(place string) bool {
 }
 
 // radonSpans transforma as linhas (ao vivo e da memória, em ordem) em
-// pedaços de tempo.
-func radonSpans(rows []RadonRow, now time.Time) []radonSpan {
+// pedaços de tempo. A linha ao vivo vale até a seguinte (no máximo
+// radonGapMax) ou até a troca para outro cômodo (moves, em ordem): sem
+// bateria, o aparelho só sai do PC desligado, e o tempo depois da troca é
+// de outro lugar. A da memória vale a hora dela, inteira: a última linha
+// ao vivo antes de desconectar pode cair até 15 min dentro da primeira
+// hora da memória (radonFill) e, se ficasse, tomaria o resto dessa hora.
+func radonSpans(rows []RadonRow, moves []radonPlaceEvent, now time.Time) []radonSpan {
 	gap := radonGapMax.Milliseconds()
-	sp := make([]radonSpan, 0, len(rows))
+	var mem []radonSpan
 	for _, r := range rows {
 		if r.Mem {
-			sp = append(sp, radonSpan{From: r.T - time.Hour.Milliseconds(), To: r.T, Place: r.Place, PCiL: r.Hour})
-		} else {
-			sp = append(sp, radonSpan{From: r.T, To: min(r.T+gap, now.UnixMilli()), Place: r.Place, PCiL: r.Hour})
+			mem = append(mem, radonSpan{From: r.T - time.Hour.Milliseconds(), To: r.T, Place: r.Place, PCiL: r.Hour})
 		}
+	}
+	sort.SliceStable(mem, func(i, j int) bool { return mem[i].From < mem[j].From })
+	inMem := func(t int64) bool {
+		i := sort.Search(len(mem), func(i int) bool { return mem[i].To > t })
+		return i < len(mem) && mem[i].From <= t
+	}
+	sp := append(make([]radonSpan, 0, len(rows)), mem...)
+	for _, r := range rows {
+		if r.Mem || inMem(r.T) {
+			continue
+		}
+		to := min(r.T+gap, now.UnixMilli())
+		for i := sort.Search(len(moves), func(i int) bool { return moves[i].T > r.T }); i < len(moves) && moves[i].T < to; i++ {
+			if moves[i].Place != r.Place {
+				to = moves[i].T
+				break
+			}
+		}
+		sp = append(sp, radonSpan{From: r.T, To: to, Place: r.Place, PCiL: r.Hour})
 	}
 	sort.SliceStable(sp, func(i, j int) bool { return sp[i].From < sp[j].From })
 	out := sp[:0]
@@ -385,7 +407,7 @@ func (a *App) radonView(now time.Time) (live []RadonRow, all []RadonRow, sp []ra
 	live = a.radonRows()
 	all = radonMergeMem(live, a.radonMemRows())
 	fixes = a.radonFixes()
-	sp = radonApplyFixes(radonSpans(all, now), fixes)
+	sp = radonApplyFixes(radonSpans(all, a.radonPlaceEvents(), now), fixes)
 	return
 }
 

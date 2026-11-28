@@ -26,7 +26,7 @@ func TestRadonSpansAndFixes(t *testing.T) {
 		{T: ms(6), Place: "sala", Hour: 0.3, Mem: true}, {T: ms(7), Place: "sala", Hour: 0.3, Mem: true},
 		{T: ms(8), Place: "quarto", Hour: 0.2}, {T: ms(9), Place: "quarto", Hour: 0.2},
 	}
-	sp := radonSpans(rows, t0.Add(10*time.Hour))
+	sp := radonSpans(rows, nil, t0.Add(10*time.Hour))
 	str := radonPlaceStretches(sp)
 	// sala 0–4 (a última ao vivo vale 2 h) e 5–7 (memória) num trecho só, quarto 8–10
 	if len(str) != 2 || str[0].To != ms(7) || str[1].From != ms(8) || str[1].Place != "quarto" || str[1].To != ms(10) {
@@ -218,7 +218,7 @@ func TestRadonBackGap(t *testing.T) {
 	now := time.Now()
 	ms := func(d time.Duration) int64 { return now.Add(-d).UnixMilli() }
 	live := []RadonRow{{T: ms(12 * time.Hour), Place: "sala"}, {T: ms(11 * time.Hour), Place: "sala"}, {T: ms(2 * time.Hour), Place: "sala"}, {T: ms(time.Hour), Place: "sala"}}
-	sp := radonSpans(live, now)
+	sp := radonSpans(live, nil, now)
 	b := radonBackGap(live, sp, 0, now)
 	if b == nil || b.From != live[1].T || b.To != live[2].T || b.Place != "sala" {
 		t.Fatalf("%+v", b)
@@ -229,7 +229,44 @@ func TestRadonBackGap(t *testing.T) {
 	if radonBackGap(live, sp, 0, now.Add(23*time.Hour)) != nil {
 		t.Fatal("depois de 24 h some")
 	}
-	if radonBackGap(live[2:], radonSpans(live[2:], now), 0, now) != nil {
+	if radonBackGap(live[2:], radonSpans(live[2:], nil, now), 0, now) != nil {
 		t.Fatal("sem buraco não pergunta")
+	}
+}
+
+// a última linha ao vivo antes de desconectar cai até 15 min dentro da
+// primeira hora da memória (radonFill) e não toma o resto dessa hora
+func TestRadonSpansLiveInsideMem(t *testing.T) {
+	t0 := time.Date(2026, 11, 20, 0, 0, 0, 0, time.Local)
+	ms := func(h float64) int64 { return t0.Add(time.Duration(h * float64(time.Hour))).UnixMilli() }
+	rows := []RadonRow{
+		{T: ms(0), Place: "quarto", Hour: 0.1}, {T: ms(0.95), Place: "quarto", Hour: 0.1},
+		{T: ms(1.05), Place: "quarto", Hour: 0.1}, // 3 min dentro da hora 1–2 da memória
+		{T: ms(2), Place: "sala", Hour: 0.5, Mem: true}, {T: ms(3), Place: "sala", Hour: 0.5, Mem: true},
+	}
+	str := radonPlaceStretches(radonSpans(rows, nil, t0.Add(4*time.Hour)))
+	if len(str) != 2 || str[0].Place != "quarto" || str[0].To != ms(1) || str[1].Place != "sala" || str[1].From != ms(1) || str[1].To != ms(3) {
+		t.Fatalf("%+v", str)
+	}
+}
+
+// "Trocar cômodo desde" com o aparelho fora do PC: a última linha ao vivo
+// não volta a valer pro cômodo de antes depois da troca
+func TestRadonSpansStopAtMove(t *testing.T) {
+	a := newTestApp(t)
+	now := time.Now()
+	a.settings.RadonPlace = "quarto"
+	for _, m := range []int{155, 135, 115, 95} { // a última 1h35 atrás, aí saiu do PC
+		if err := a.radonAppend(RadonRow{T: now.Add(-time.Duration(m) * time.Minute).UnixMilli(), Place: "quarto", Hour: 0.1}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if _, err := a.SetRadonPlaceSince("sala", now.Add(-90*time.Minute).UnixMilli()); err != nil {
+		t.Fatal(err)
+	}
+	_, _, sp, _ := a.radonView(now.Add(20 * time.Minute))
+	str := radonPlaceStretches(sp)
+	if n := len(str); n != 2 || str[1].Place != "sala" || str[1].To > now.UnixMilli()+radonTouch {
+		t.Fatalf("%+v", str)
 	}
 }

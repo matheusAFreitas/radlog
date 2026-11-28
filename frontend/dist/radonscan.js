@@ -245,7 +245,9 @@ function rnListHtml(st) {
     const ed = rnUi.edit && rnUi.edit.i === i;
     if (!ed) return `<tr><td>${rnDot(g.place)}${rnName(g.place)}</td><td class="mono">${rnWhen(g.from)}</td><td class="mono">${g.now ? "agora" : rnWhen(g.to)}</td><td class="mono">${rnDur(g.to - g.from)}</td><td class="rn-acts"><button type="button" class="btn small" data-rn-fix="${i}">Corrigir</button></td></tr>`;
     const e = rnUi.edit;
-    const opts = (st.rooms || []).map((r) => `<option value="${r.id}" ${r.id === e.place ? "selected" : ""}>${r.name ? escHtml(r.name) : tr(RN_DEF[r.id] ? RN_DEF[r.id][0] : r.id)}</option>`).join("");
+    // trecho sem cômodo: o seletor mostra "—" (sem ele, mostraria o primeiro cômodo e o Salvar mandaria "")
+    const opts = (g.place ? "" : `<option value="" ${e.place ? "" : "selected"}>—</option>`) +
+      (st.rooms || []).map((r) => `<option value="${r.id}" ${r.id === e.place ? "selected" : ""}>${r.name ? escHtml(r.name) : tr(RN_DEF[r.id] ? RN_DEF[r.id][0] : r.id)}</option>`).join("");
     const day = (t) => `<span class="mono small">${isToday(t) ? "hoje" : isYesterday(t) ? "ontem" : ddmm(t)}</span>`;
     return `<tr class="rn-ed"><td><select class="rn-in" id="rnEdPlace" aria-label="Cômodo" data-no-tr>${opts}</select></td>` +
       `<td>${day(g.from)} <input type="time" class="rn-in mono" id="rnEdA" value="${escHtml(e.a)}" aria-label="Começo"></td>` +
