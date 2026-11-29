@@ -6738,7 +6738,6 @@ Desde que horas	Since what time
 há 30 min	30 min ago
 há 1 h	1 h ago
 outro horário	another time
-desde o começo do buraco ({0})	since the gap started ({0})
 Escolha o cômodo.	Choose the room.
 Escolha um horário que já passou.	Choose a time that has already passed.
 Passa a contar como	Counts as
@@ -6777,3 +6776,8 @@ radonscan: não gravei a correção de trecho: {0}	radonscan: stretch correction
 radonscan: trecho {0}–{1} corrigido para {2}, {3}–{4} (correção {5})	radonscan: stretch {0}–{1} corrected to {2}, {3}–{4} (correction {5})
 (de {0} a {1})	(from {0} to {1})
 {0} · de {1} a {2}	{0} · from {1} to {2}
+As horas sem leitura (de {0} a {1}, {2}) passam a contar como	The hours without readings (from {0} to {1}, {2}) now count as
+O cômodo de agora continua	The current room stays
+As horas sem leitura ficaram	The hours without readings went
+radonscan: buraco {0}–{1} no cômodo {2} (correção {3})	radonscan: gap {0}–{1} in room {2} (correction {3})
+radonscan: não gravei a correção do buraco: {0}	radonscan: couldn't save the gap correction: {0}

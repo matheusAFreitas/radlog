@@ -188,12 +188,15 @@ function rnPanelHtml() {
   const chips = rooms.map((r) => `<button type="button" class="rn-chip" data-rn-pick="${r.id}" aria-pressed="${p.place === r.id}">${rnDot(r.id)}${rnName(r.id)}</button>`).join("") +
     (p.newOpen ? "" : `<button type="button" class="rn-chip rn-chip-new" data-rn-new>+ Novo cômodo</button>`);
   const mk = p.newOpen ? `<div class="rn-row"><input type="text" class="rn-in" id="rnNewName" maxlength="30" placeholder="Nome do cômodo" aria-label="Nome do cômodo novo" value="${escHtml(p.newName || "")}"><button type="button" class="btn small accent" data-rn-create>Criar</button><button type="button" class="btn small" data-rn-new-cancel>Cancelar</button></div>` : "";
-  const whens = (p.gapFrom ? [["gap", `desde o começo do buraco (${rnWhen(p.gapFrom)})`]] : []).concat([[0, "agora"], [30, "há 30 min"], [60, "há 1 h"], ["x", "outro horário"]]);
+  // 2.107.1 (decisão do ACE): no buraco, só as horas dele mudam; sem "desde quando"
+  const whens = [[0, "agora"], [30, "há 30 min"], [60, "há 1 h"], ["x", "outro horário"]];
   const when = whens.map(([k, t]) => `<button type="button" class="rn-chip" data-rn-when="${k}" aria-pressed="${String(p.when) === String(k)}">${t}</button>`).join("") +
     (p.when === "x" ? `<input type="time" class="rn-in mono" id="rnTime" value="${escHtml(p.time || "")}" aria-label="Desde que horas">` : "");
   const since = rnPanelSince(p), name = p.place ? `<b>${rnName(p.place)}</b>` : "";
   let prev = "";
+  const cur = st.place ? ` <span>O cômodo de agora continua</span> <b>${rnName(st.place)}</b><span>.</span>` : "";
   if (!p.place) prev = "Escolha o cômodo.";
+  else if (p.gapFrom) prev = `<span>As horas sem leitura (de ${rnWhen(p.gapFrom)} a ${rnWhen(p.gapTo)}, ${rnDur(p.gapTo - p.gapFrom)}) passam a contar como</span> ${name}<span>.</span>${cur}`;
   else if (!since) prev = `<span>Passa a contar como</span> ${name} <span>a partir de agora.</span>`;
   else if (!(since < Date.now())) prev = "Escolha um horário que já passou.";
   else prev = `<span>As leituras desde <b>${rnWhen(since)}</b> (${rnDur(Date.now() - since)}) passam a contar como</span> ${name}<span>.</span>`;
@@ -201,9 +204,9 @@ function rnPanelHtml() {
   return `<h3 class="rn-ph">${p.gapFrom ? "Onde ele estava?" : "Trocar cômodo"}</h3>` +
     `<div class="rn-row"><span class="rn-lbl">Para onde foi</span><span class="rn-chips">${chips}</span></div>${mk}` +
     `<div class="rn-row"><span class="rn-lbl"></span><button type="button" class="link-btn small" data-rn-rooms aria-expanded="${!!p.rooms}">Editar cômodos</button></div>${edit}` +
-    `<div class="rn-row"><span class="rn-lbl">Desde quando</span><span class="rn-chips">${when}</span></div>` +
+    (p.gapFrom ? "" : `<div class="rn-row"><span class="rn-lbl">Desde quando</span><span class="rn-chips">${when}</span></div>`) +
     `<p class="rn-prev small muted">${prev}</p>` +
-    `<div class="rn-row"><button type="button" class="btn small accent" data-rn-ok ${p.place && (!since || since < Date.now()) ? "" : "disabled"}>Confirmar</button><button type="button" class="btn small" data-rn-cancel>Cancelar</button></div>`;
+    `<div class="rn-row"><button type="button" class="btn small accent" data-rn-ok ${p.place && (p.gapFrom || !since || since < Date.now()) ? "" : "disabled"}>Confirmar</button><button type="button" class="btn small" data-rn-cancel>Cancelar</button></div>`;
 }
 
 function rnRoomsHtml(p) {
@@ -230,7 +233,7 @@ function rnPanelRender() {
 function rnOpenPanel(gap) {
   const st = state.radon || {};
   rnUi.edit = null;
-  rnUi.panel = gap ? { place: st.place || "", when: "gap", gapFrom: gap.from, gapTo: gap.to, time: rnHHMM(gap.from) }
+  rnUi.panel = gap ? { place: "", when: "gap", gapFrom: gap.from, gapTo: gap.to, time: rnHHMM(gap.from) }
     : { place: "", when: 0, time: rnHHMM(Date.now() - 30 * RN_MIN) };
   rnRender();
   const f = $("rnPanel") && $("rnPanel").querySelector("[data-rn-pick]");
@@ -358,12 +361,20 @@ async function rnCall(fn, ...args) {
 async function rnConfirm() {
   const p = rnUi.panel, st0 = state.radon || {};
   if (!p || !p.place || !api.SetRadonPlaceSince) return;
+  if (p.gapFrom && api.FixRadonGap) {
+    const st = await rnCall(api.FixRadonGap, p.place, p.gapFrom, p.gapTo);
+    if (!st) return;
+    rnUi.backDone = p.gapTo;
+    rnUi.panel = null;
+    rnSetUndo(st.undoId ? { where: "top", id: st.undoId, html: `<span>As horas sem leitura ficaram</span> ${rnIn(p.place, false)}<span>.</span>` } : null);
+    rnRender();
+    return;
+  }
   const since = rnPanelSince(p);
   if (since && !(since < Date.now())) return;
   const prev = st0.place || "";
   const st = await rnCall(api.SetRadonPlaceSince, p.place, since || 0);
   if (!st) return;
-  if (p.gapTo && api.AnswerRadonBack) { rnUi.backDone = p.gapTo; await rnCall(api.AnswerRadonBack, p.gapTo); }
   const msg = `<span>Agora</span> ${rnIn(p.place, false)}${since ? ` <span>desde ${rnWhen(since)}</span>` : ""}<span>.</span>`;
   rnUi.panel = null;
   rnSetUndo(st.undoId ? { where: "top", id: st.undoId, html: msg } : prev !== p.place ? { where: "top", prev, html: msg } : null);

@@ -461,6 +461,28 @@ func (a *App) SetRadonPlaceSince(place string, since int64) (RadonState, error) 
 	return st, nil
 }
 
+// FixRadonGap é o "Estava em outro cômodo…" (2.107.1, decisão do ACE):
+// só as horas do buraco (from–to) passam pro cômodo escolhido; o cômodo de
+// agora fica como está. Também guarda a resposta da pergunta.
+func (a *App) FixRadonGap(place string, from, to int64) (RadonState, error) {
+	if !a.radonPlaceOK(place) {
+		return a.GetRadonScan(), fmt.Errorf("cômodo desconhecido: %q", place)
+	}
+	now := time.Now()
+	if to <= from || to > now.UnixMilli()+radonTouch || now.UnixMilli()-from > radonFixMaxBack.Milliseconds() {
+		return a.GetRadonScan(), fmt.Errorf("horário fora do período gravado")
+	}
+	id, err := a.radonFixAdd([]radonFix{{From: from, To: to, Place: place}}, "", false)
+	if err != nil {
+		a.logf("radonscan: não gravei a correção do buraco: %v", err)
+		return a.GetRadonScan(), fmt.Errorf("não consegui gravar a correção")
+	}
+	a.logf("radonscan: buraco %s–%s no cômodo %q (correção %s)", time.UnixMilli(from).Format("02/01 15:04"), time.UnixMilli(to).Format("02/01 15:04"), place, id)
+	st, _ := a.AnswerRadonBack(to)
+	st.UndoID = id
+	return st, nil
+}
+
 // EditRadonStretch corrige um trecho (from0–to0): o cômodo, o começo e o
 // fim. O trecho vizinho cresce quando o corrigido encolhe; o trecho atual
 // vai até agora e o cômodo atual muda junto.

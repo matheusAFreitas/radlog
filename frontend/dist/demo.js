@@ -55,7 +55,7 @@ function demoGrade(ps, live) {
 }
 // a versão do app (igual à do internal/app/version.go: o CI confere)
 const demoObjTest = {};
-const DEMO_VERSION = "2.107.0";
+const DEMO_VERSION = "2.107.1";
 
 // 2.107.0: trechos de cômodo (o caso de 25/11: voltou "sala" e só trocou
 // 1h20 depois), cômodos e correções, tudo só na memória da demonstração
@@ -854,6 +854,7 @@ const demoRc = () => {
       return demoRadon({ undoId: id });
     },
     UndoRadonEdit: async (id) => { const u = demoRn.undo[id]; if (u) { demoRn.segs = JSON.parse(u.segs); demoRn.place = u.place; delete demoRn.undo[id]; } return demoRadon(); },
+    FixRadonGap: async (p, from, to) => { const id = demoRnSnap(demoRn.place); demoRnSet(p, from, to); demoRn.backAck = Math.max(demoRn.backAck, to); return demoRadon({ undoId: id }); },
     AnswerRadonBack: async (to) => { demoRn.backAck = Math.max(demoRn.backAck, to); return demoRadon(); },
     AddRadonRoom: async (name) => {
       name = String(name || "").trim().replace(/\s+/g, " ");
