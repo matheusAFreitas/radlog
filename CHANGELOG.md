@@ -1,5 +1,19 @@
 # Versões
 
+## 2.107.1
+- GQ RadonScan: "Estava em outro cômodo…", na pergunta de quando o
+  aparelho volta depois de um buraco, agora corrige só as horas sem
+  leitura. O cômodo de agora continua o mesmo. O painel mostra o buraco
+  ("de ontem 10:00 a ontem 19:00, 9 h") e, depois de confirmar, dá pra
+  desfazer por alguns segundos.
+
+**English**
+- GQ RadonScan: "It was in another room…", in the question shown when the
+  device comes back after a gap, now corrects only the hours without
+  readings. The current room stays the same. The panel shows the gap
+  ("from yesterday 10:00 to yesterday 19:00, 9 h") and, after confirming,
+  it can be undone for a few seconds.
+
 ## 2.107.0
 - GQ RadonScan: o seletor Sala/Quarto/Outro, que trocava o cômodo no
   clique, deu lugar ao botão "Trocar cômodo". Ele abre um painel com o

@@ -5136,7 +5136,9 @@ const I18N_EN = {
 "não consegui gravar a correção": "couldn't save the correction",
 "não consegui gravar a troca de cômodo": "couldn't save the room change",
 "o fim precisa ser depois do começo": "the end has to be after the start",
-"os cômodos padrão não se apagam": "the default rooms can't be deleted"
+"os cômodos padrão não se apagam": "the default rooms can't be deleted",
+"O cômodo de agora continua": "The current room stays",
+"As horas sem leitura ficaram": "The hours without readings are now"
 },
 "patterns": [
 [
@@ -9697,6 +9699,15 @@ const I18N_EN = {
 ]
 ],
 [
+"As horas sem leitura (de ",
+"^As horas sem leitura \\(de ((?:(?! · ).)+?) a ((?:(?! · ).)+?), ((?:(?! · ).)+?)\\) passam a contar como$",
+"The hours without readings (from ${1} to ${2}, ${3}) now count as",
+[
+"As horas sem leitura (de ",
+") passam a contar como"
+]
+],
+[
 "3 erros seguidos em ",
 "^3 erros seguidos em ((?:(?! · ).)+?) \\(((?:(?! · ).)+?)\\), com a porta ainda na lista$",
 "3 errors in a row on ${1} (${2}), with the port still in the list",
@@ -11315,6 +11326,24 @@ const I18N_EN = {
 "radonscan: stretch correction not saved: ${1}",
 [
 "radonscan: não gravei a correção de trecho: "
+]
+],
+[
+"radonscan: buraco ",
+"^radonscan: buraco ((?:(?! · ).)+?)–((?:(?! · ).)+?) no cômodo ((?:(?! · ).)+?) \\(correção ((?:(?! · ).)+?)\\)$",
+"radonscan: gap ${1}–${2} in room ${3} (correction ${4})",
+[
+"radonscan: buraco ",
+" no cômodo ",
+" (correção "
+]
+],
+[
+"radonscan: não gravei a correção do buraco: ",
+"^radonscan: não gravei a correção do buraco: ((?:(?! · ).)+?)$",
+"radonscan: couldn't save the gap correction: ${1}",
+[
+"radonscan: não gravei a correção do buraco: "
 ]
 ],
 [
@@ -14863,14 +14892,6 @@ const I18N_EN = {
 "Google refused the sign-in (${1})",
 [
 "o Google recusou o login ("
-]
-],
-[
-"desde o começo do buraco (",
-"^desde o começo do buraco \\(((?:(?! · ).)+?)\\)$",
-"since the gap started (${1})",
-[
-"desde o começo do buraco ("
 ]
 ],
 [

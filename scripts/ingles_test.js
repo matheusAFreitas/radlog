@@ -153,7 +153,7 @@ async function part2() {
       await step("[data-rn-when='30']", "30min");
       await step("[data-rn-cancel]", "cancelar");
       await step("[data-rn-fix]", "corrigir"); // o primeiro da lista é o atual (até agora)
-      await p.fill("#rnEdA", "23:59");
+      await p.fill("#rnEdA", ""); // vazio sempre dá o erro (23:59 dependia da hora do dia)
       await step("[data-rn-fix-ok]", "corrigir-erro");
       await step("[data-rn-fix-cancel]", "corrigir-cancelar");
       await step("[data-rn-fix='1']", "corrigir2");
