@@ -6778,6 +6778,6 @@ radonscan: trecho {0}–{1} corrigido para {2}, {3}–{4} (correção {5})	radon
 {0} · de {1} a {2}	{0} · from {1} to {2}
 As horas sem leitura (de {0} a {1}, {2}) passam a contar como	The hours without readings (from {0} to {1}, {2}) now count as
 O cômodo de agora continua	The current room stays
-As horas sem leitura ficaram	The hours without readings went
+As horas sem leitura ficaram	The hours without readings are now
 radonscan: buraco {0}–{1} no cômodo {2} (correção {3})	radonscan: gap {0}–{1} in room {2} (correction {3})
 radonscan: não gravei a correção do buraco: {0}	radonscan: couldn't save the gap correction: {0}

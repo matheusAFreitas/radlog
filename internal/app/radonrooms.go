@@ -472,6 +472,14 @@ func (a *App) FixRadonGap(place string, from, to int64) (RadonState, error) {
 	if to <= from || to > now.UnixMilli()+radonTouch || now.UnixMilli()-from > radonFixMaxBack.Milliseconds() {
 		return a.GetRadonScan(), fmt.Errorf("horário fora do período gravado")
 	}
+	// a primeira hora da memória pode começar até 15 min antes da última
+	// leitura ao vivo (radonFill): ela é do buraco, senão sobra no começo
+	// uma ponta do cômodo da memória
+	for _, m := range a.radonMemRows() {
+		if s := m.End - time.Hour.Milliseconds(); s < from && from < m.End {
+			from = s
+		}
+	}
 	id, err := a.radonFixAdd([]radonFix{{From: from, To: to, Place: place}}, "", false)
 	if err != nil {
 		a.logf("radonscan: não gravei a correção do buraco: %v", err)

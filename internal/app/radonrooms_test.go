@@ -350,3 +350,42 @@ func TestRadonFixGap(t *testing.T) {
 		t.Fatal("fim antes do começo devia dar erro")
 	}
 }
+
+// a primeira hora da memória começa até 15 min antes da última leitura ao
+// vivo (radonFill): "Estava em outro cômodo…" leva ela inteira, sem sobrar
+// uma ponta do cômodo da memória no começo do buraco
+func TestRadonFixGapMemHead(t *testing.T) {
+	a := newTestApp(t)
+	now := time.Now()
+	if _, err := a.SetRadonPlace("sala"); err != nil {
+		t.Fatal(err)
+	}
+	ms := func(d time.Duration) int64 { return now.Add(-d).UnixMilli() }
+	for _, d := range []time.Duration{14 * time.Hour, 13 * time.Hour, 4 * time.Hour, 3 * time.Hour} {
+		if err := a.radonAppend(RadonRow{T: ms(d), Place: "sala", Hour: 0.5}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	var mem []RadonMemRow
+	for h := 12; h >= 5; h-- { // 13h10 → 4h10 atrás, marcada "outro"
+		mem = append(mem, RadonMemRow{Start: ms(time.Duration(h+1)*time.Hour + 10*time.Minute), End: ms(time.Duration(h)*time.Hour + 10*time.Minute), Place: "outro", Counts: 10, PCiL: 0.4})
+	}
+	if _, err := a.radonMemSave(mem); err != nil {
+		t.Fatal(err)
+	}
+	st := a.GetRadonScan()
+	if st.Back == nil || abs64(st.Back.From-ms(13*time.Hour)) > 1000 {
+		t.Fatalf("%+v", st.Back)
+	}
+	st, err := a.FixRadonGap("quarto", st.Back.From, st.Back.To)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var got []string
+	for _, s := range st.Stretches {
+		got = append(got, s.Place)
+	}
+	if strings.Join(got, ",") != "sala,quarto,sala" {
+		t.Fatalf("%v %+v", got, st.Stretches)
+	}
+}

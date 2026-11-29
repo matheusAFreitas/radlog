@@ -5138,7 +5138,7 @@ const I18N_EN = {
 "o fim precisa ser depois do começo": "the end has to be after the start",
 "os cômodos padrão não se apagam": "the default rooms can't be deleted",
 "O cômodo de agora continua": "The current room stays",
-"As horas sem leitura ficaram": "The hours without readings went"
+"As horas sem leitura ficaram": "The hours without readings are now"
 },
 "patterns": [
 [
