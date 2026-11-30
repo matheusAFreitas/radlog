@@ -128,7 +128,15 @@ function bsRender() {
       `<div class="bs-num"><span class="k">RC102 em casa</span><span class="v mono">${na || !b.rcOk ? "—" : bsPct(b.rcRise)}</span><span class="d">${b.rcOk || na ? "mesma conta, com a contagem do RC102" : "sem o RC102 em casa nas duas épocas"}</span></div></div>`;
   }
   if (hasRef && b.days.some((d) => d.gm > 0)) {
-    const W = Math.max(320, Math.round((card.clientWidth || 940) - 48));
+    // largura de verdade da área do gráfico (cartão menos o padding). Com o
+    // cartão escondido (outra tela, recálculo de 10 min) clientWidth é 0:
+    // usa a última largura boa e marca pra desenhar de novo ao aparecer, senão
+    // o SVG fica estreito, centralizado, e a linha do mouse desalinha
+    const cs = getComputedStyle(card), cw = card.clientWidth - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0);
+    if (card.clientWidth > 0) BS.cw = card.clientWidth;
+    BS.stale = !(card.clientWidth > 0);
+    const W = Math.max(320, Math.round(card.clientWidth > 0 ? cw : BS.w || 892));
+    if (!BS.stale) BS.w = W;
     s += `<div class="bs-chart" id="bsChart">${bsChart(b, W)}`;
     s += `<div class="bs-leg small"><span><i class="sw bs-sw-gm"></i>GMC-800 (mediana de 7 dias)</span><span><i class="sw bs-sw-dot"></i>cada dia</span>${b.refRc > 0 ? '<span><i class="sw bs-sw-rc"></i>RC102 em casa</span>' : ""}<span><i class="sw bs-sw-rain"></i>chuva (fora da conta)</span><span><i class="sw bs-sw-ref"></i>referência</span><span><i class="sw bs-sw-rec"></i>últimas 2 semanas</span></div>`;
   } else {
@@ -154,7 +162,10 @@ function bsHover(e) {
   if (!tip || !hv) return;
   const b = BS.b, g = BS.geom;
   if (!sv || !b || !g) { tip.hidden = true; hv.setAttribute("visibility", "hidden"); return; }
-  const r = sv.getBoundingClientRect(), fx = (e.clientX - r.left) / r.width * sv.viewBox.baseVal.width;
+  // posição do mouse em coordenadas do SVG (certo mesmo se ele não ocupar a
+  // largura toda: o desenho fica centralizado e a conta pela largura erra)
+  const r = sv.getBoundingClientRect(), m = sv.getScreenCTM();
+  const fx = m ? (e.clientX - m.e) / m.a : (e.clientX - r.left) / r.width * sv.viewBox.baseVal.width;
   const i = Math.floor((fx - g.L) / g.pw * g.N), d = b.days[i];
   if (!d) { tip.hidden = true; hv.setAttribute("visibility", "hidden"); return; }
   const xx = g.L + (i + 0.5) / g.N * g.pw;
@@ -168,8 +179,11 @@ function bsHover(e) {
   }
   tip.textContent = t;
   tip.hidden = false;
-  const px = e.clientX - r.left;
-  tip.style.left = Math.max(0, Math.min(r.width - tip.offsetWidth - 4, px + 12)) + "px";
+  // na metade direita a dica cresce pra esquerda do mouse: a tradução troca o
+  // texto depois da medida e ele não pode passar da borda do cartão
+  const px = (m ? m.a * xx + m.e : e.clientX) - r.left;
+  if (px > r.width / 2) { tip.style.left = ""; tip.style.right = Math.max(0, r.width - px + 12) + "px"; }
+  else { tip.style.right = ""; tip.style.left = Math.max(0, px + 12) + "px"; }
   tip.style.top = "6px";
 }
 
@@ -212,8 +226,7 @@ function slowInit() {
   // o cartão nasce escondido: desenha de novo quando a subaba abre (largura certa)
   const c = $("slowCard");
   if (c && window.ResizeObserver) {
-    let w = 0;
-    new ResizeObserver(() => { if (c.clientWidth && Math.abs(c.clientWidth - w) > 8) { w = c.clientWidth; bsRender(); } }).observe(c);
+    new ResizeObserver(() => { if (c.clientWidth && (BS.stale || Math.abs(c.clientWidth - (BS.cw || 0)) > 8)) bsRender(); }).observe(c);
   }
   bsLoad(false);
   setInterval(() => bsLoad(false), 10 * 60000);

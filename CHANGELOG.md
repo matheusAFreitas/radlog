@@ -1,5 +1,25 @@
 # Versões
 
+## 2.107.2
+- Fundo de casa: no gráfico "Fundo nas últimas semanas", a linha do mouse
+  desalinhava do cursor, cada vez mais perto das bordas. Quando o app
+  recalculava com outra tela aberta, o gráfico era desenhado estreito e
+  ficava centralizado. Agora ele é desenhado de novo na largura certa ao
+  aparecer, e a linha segue o mouse mesmo assim. A dica do dia não passa
+  mais da borda direita.
+- Alertas: o gráfico "Conferido com o outro aparelho" é desenhado de novo
+  quando a janela muda de tamanho (antes ficava estreito e no meio).
+
+**English**
+- Home background: in the "Background over recent weeks" chart, the mouse
+  line drifted away from the cursor, more and more toward the edges. When
+  the app recalculated while another screen was open, the chart was drawn
+  narrow and ended up centered. Now it is redrawn at the right width when it
+  shows up, and the line follows the mouse anyway. The day tooltip no
+  longer goes past the right edge.
+- Alerts: the "Checked against the other device" chart is redrawn when the
+  window changes size (it used to stay narrow and centered).
+
 ## 2.107.1
 - GQ RadonScan: "Estava em outro cômodo…", na pergunta de quando o
   aparelho volta depois de um buraco, agora corrige só as horas sem
