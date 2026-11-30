@@ -55,7 +55,7 @@ function demoGrade(ps, live) {
 }
 // a versão do app (igual à do internal/app/version.go: o CI confere)
 const demoObjTest = {};
-const DEMO_VERSION = "2.107.1";
+const DEMO_VERSION = "2.107.2";
 
 // 2.107.0: trechos de cômodo (o caso de 25/11: voltou "sala" e só trocou
 // 1h20 depois), cômodos e correções, tudo só na memória da demonstração

@@ -140,7 +140,12 @@ async function cxDetail(d) {
   p.className = "small cx-text";
   p.textContent = c.text;
   box.appendChild(p);
-  if (c.series && c.series.me.some((v) => v != null)) box.insertAdjacentHTML("beforeend", cxChart(c, dev, Math.max(320, Math.round(box.clientWidth || 600))));
+  CX.last = null;
+  if (c.series && c.series.me.some((v) => v != null)) {
+    const w = box.clientWidth;
+    CX.last = { c, dev, w };
+    box.insertAdjacentHTML("beforeend", `<div class="cx-wrap">${cxChart(c, dev, Math.max(320, Math.round(w || 600)))}</div>`);
+  }
   const x = document.createElement("p");
   x.className = "small muted";
   x.textContent = CX_EXPL[c.state] ? CX_EXPL[c.state](dev) : "";
@@ -192,6 +197,15 @@ function crossInit() {
   }
   setInterval(cxTick, 5000);
   setTimeout(cxTick, 1500);
+  // o gráfico é desenhado na largura do quadro: se a janela muda (ou ele
+  // nasceu escondido), desenha de novo, senão fica estreito e centralizado
+  const box = $("adCross");
+  if (box && window.ResizeObserver) new ResizeObserver(() => {
+    const l = CX.last, wrap = box.querySelector(".cx-wrap");
+    if (!l || !wrap || !box.clientWidth || Math.abs(box.clientWidth - (l.w || 0)) <= 8) return;
+    l.w = box.clientWidth;
+    wrap.innerHTML = cxChart(l.c, l.dev, Math.max(320, Math.round(l.w)));
+  }).observe(box);
 }
 document.addEventListener("DOMContentLoaded", crossInit);
 
