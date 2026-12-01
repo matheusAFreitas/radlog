@@ -3,7 +3,6 @@ package app
 import (
 	"context"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -34,6 +33,9 @@ type rainState struct {
 	busy  bool
 	err   string
 	errAt time.Time
+	short string // motivo curto, para a barra
+	// último motivo que foi pros Eventos: só registra de novo quando muda
+	evCause string
 }
 
 // RainStatus diz se a busca de chuva está ligada, buscando agora, quando
@@ -44,7 +46,8 @@ type RainStatus struct {
 	Busy    bool   `json:"busy"`
 	Fetched int64  `json:"fetched"` // última busca que deu certo (ms), 0 = nunca
 	Next    int64  `json:"next"`    // quando busca de novo (ms)
-	Error   string `json:"error"`   // erro da última tentativa
+	Error   string `json:"error"`   // erro da última tentativa, em palavras
+	Short   string `json:"short"`   // o mesmo, curto, para a barra
 
 	// radar (RainViewer)
 	RadarFetched int64       `json:"radarFetched"` // última leitura do radar (ms)
@@ -67,6 +70,7 @@ func (a *App) rainStatusLocked() RainStatus {
 		Place:   set.RainPlace,
 		Busy:    a.rainSt.busy,
 		Error:   a.rainSt.err,
+		Short:   a.rainSt.short,
 	}
 	if a.rain != nil && a.rain.Lat == set.RainLat && a.rain.Lon == set.RainLon && !a.rain.Fetched.IsZero() {
 		st.Fetched = a.rain.Fetched.UnixMilli()
@@ -149,8 +153,10 @@ func (a *App) SearchPlace(name string) ([]Place, error) {
 	return out, nil
 }
 
+const weatherTimeout = 20 * time.Second
+
 func getJSON(u string, v any) error {
-	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), weatherTimeout)
 	defer cancel()
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, u, nil)
 	if err != nil {
@@ -158,14 +164,17 @@ func getJSON(u string, v any) error {
 	}
 	resp, err := httpClient.Do(req)
 	if err != nil {
-		return fmt.Errorf("sem acesso ao serviço de clima: %w", noURL(err))
+		return &weatherErr{err: noURL(err)}
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
-		return fmt.Errorf("serviço de clima respondeu %d", resp.StatusCode)
+		return weatherHTTP{resp.StatusCode}
 	}
 	// resposta de no máximo 4 MB (S5): a do clima tem algumas dezenas de KB
-	return json.NewDecoder(io.LimitReader(resp.Body, jsonMaxBytes)).Decode(v)
+	if err := json.NewDecoder(io.LimitReader(resp.Body, jsonMaxBytes)).Decode(v); err != nil {
+		return &weatherErr{Short: "resposta estranha", Long: "a resposta do serviço de clima veio incompleta ou num formato que o app não entende", err: err}
+	}
+	return nil
 }
 
 const jsonMaxBytes = 4 << 20
@@ -201,12 +210,33 @@ func (a *App) fetchRain(lat, lon float64) error {
 	err := a.fetchRainNow(lat, lon)
 	a.mu.Lock()
 	a.rainSt.busy = false
+	var ev string
 	if err != nil {
-		a.rainSt.err, a.rainSt.errAt = err.Error(), time.Now()
+		short, long := weatherCause(err)
+		now := time.Now()
+		a.rainSt.err, a.rainSt.errAt, a.rainSt.short = long, now, short
+		det := weatherDetail(err)
+		// nos Eventos só quando o motivo muda (tenta de novo a cada 10 min)
+		if long != a.rainSt.evCause {
+			a.rainSt.evCause = long
+			if det != "" {
+				ev = fmt.Sprintf("Clima: não consegui buscar a chuva: %s. Detalhe técnico: %s. Tenta de novo às %s.", long, asIs(det), now.Add(rainRetry).Format("15:04"))
+			} else {
+				ev = fmt.Sprintf("Clima: não consegui buscar a chuva: %s. Tenta de novo às %s.", long, now.Add(rainRetry).Format("15:04"))
+			}
+		}
+		a.mu.Unlock()
+		a.logf("clima: falhou (%s): %v", short, err)
 	} else {
-		a.rainSt.err = ""
+		if a.rainSt.evCause != "" {
+			ev = "Clima: voltou a buscar a chuva."
+		}
+		a.rainSt.err, a.rainSt.short, a.rainSt.evCause = "", "", ""
+		a.mu.Unlock()
 	}
-	a.mu.Unlock()
+	if ev != "" {
+		a.logEvent(ev)
+	}
 	a.emitRain()
 	return err
 }
@@ -251,7 +281,7 @@ func (a *App) fetchRainNow(lat, lon float64) error {
 		return err
 	}
 	if len(body.Hourly.Time) == 0 {
-		return errors.New("serviço de clima não devolveu dados")
+		return &weatherErr{Short: "resposta vazia", Long: "o serviço de clima respondeu, mas sem nenhuma hora de chuva"}
 	}
 	a.mu.Lock()
 	defer a.mu.Unlock()

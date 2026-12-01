@@ -1626,9 +1626,10 @@ function renderRainStatus() {
     cls = "busy";
     title = "Buscando a chuva por hora no Open-Meteo.";
   } else if (st.error) {
-    text = `chuva: sem acesso ao serviço de clima${st.next ? " · tenta de novo às " + hhmm(st.next) : ""}`;
+    // 2.107.4: o motivo curto na barra; o longo na dica e nos Eventos
+    text = (st.short ? `chuva: ${st.short}` : "chuva: sem acesso ao serviço de clima") + (st.next ? " · tenta de novo às " + hhmm(st.next) : "");
     cls = "err";
-    title = st.error;
+    title = `${tr(st.error)}. ${tr("O motivo também fica em Eventos.")}`;
   } else if (st.radarFetched && st.radarCovered !== false) {
     const now = st.radarNow;
     const fresh = now && Date.now() - now.time < 40 * 60e3;
