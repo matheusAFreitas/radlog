@@ -27,7 +27,13 @@ func (a *App) rcSyncSoon() {
 		return
 	}
 	a.rcSpecClose()
-	a.cloudKick()
+	a.cloud.mu.Lock()
+	a.cloudLoadLocked()
+	on := a.cloud.f.On
+	a.cloud.mu.Unlock()
+	if on {
+		a.cloudKick()
+	}
 }
 
 var rcAlarmSync struct {

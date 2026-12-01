@@ -35,6 +35,22 @@ func got(t *testing.T, s string) reply {
 	return r
 }
 
+// Antes do TestStartEngine: mexe em time.Local, que as goroutines do motor
+// leem (o detector de corrida acusava).
+func TestSetTimeZone(t *testing.T) {
+	old := time.Local
+	defer func() { time.Local = old }()
+	if err := SetTimeZone("America/Sao_Paulo"); err != nil {
+		t.Fatal(err)
+	}
+	if time.Local.String() != "America/Sao_Paulo" {
+		t.Fatalf("fuso %s", time.Local)
+	}
+	if SetTimeZone("") == nil || SetTimeZone("Nada/Nenhum") == nil {
+		t.Fatal("fuso inválido passou")
+	}
+}
+
 func TestCall(t *testing.T) {
 	f := &fake{}
 	v := reflect.ValueOf(f)
@@ -103,20 +119,6 @@ func TestStartEngine(t *testing.T) {
 		t.Logf("ScanRadiacodeBLE no PC: %s", r.E)
 	}
 	Flush()
-}
-
-func TestSetTimeZone(t *testing.T) {
-	old := time.Local
-	defer func() { time.Local = old }()
-	if err := SetTimeZone("America/Sao_Paulo"); err != nil {
-		t.Fatal(err)
-	}
-	if time.Local.String() != "America/Sao_Paulo" {
-		t.Fatalf("fuso %s", time.Local)
-	}
-	if SetTimeZone("") == nil || SetTimeZone("Nada/Nenhum") == nil {
-		t.Fatal("fuso inválido passou")
-	}
 }
 
 // A4 (auditoria 2.79): todo método que a tela do celular e o Kotlin chamam

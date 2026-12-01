@@ -544,7 +544,7 @@ func (a *App) rcRun(dev *radiacode.Device) {
 		if wasOn {
 			a.plannedDisconnected(devRC, time.Now())
 			if !a.mobile {
-				a.cloudKick() // o celular pode estar pegando o RC102 (rcsyncsoon.go)
+				a.rcSyncSoon() // o celular pode estar pegando o RC102 (rcsyncsoon.go)
 			}
 		}
 		a.emitRc()
