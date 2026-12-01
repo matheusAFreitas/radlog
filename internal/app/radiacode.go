@@ -1009,16 +1009,17 @@ func (a *App) withRc(c Chart) Chart {
 		for _, s := range ring {
 			add(s.t, s.usv, s.cps*60)
 		}
-		// mais antigo que a memória: o valor do minuto em cada ponto
-		lim := to
-		if len(ring) > 0 {
-			lim = ring[0].t
-		}
-		if lim.After(from) {
-			for _, p := range a.rcRange(from.Truncate(time.Minute), lim) {
-				for t := p.T; t.Before(p.T.Add(time.Minute)) && t.Before(lim); t = t.Add(step) {
-					add(t, p.USvh, p.CPS*60)
+		// onde a memória por segundo não tem leitura (mais antigo que ela, ou
+		// um buraco no meio: o RC102 foi com o celular e os minutos chegaram
+		// pela nuvem), o valor do minuto em cada ponto. Antes só entrava o
+		// que era mais antigo que a memória e o buraco do meio sumia no zoom.
+		fine := append([]int(nil), cnt...)
+		for _, p := range a.rcRange(from.Truncate(time.Minute), to) {
+			for t := p.T; t.Before(p.T.Add(time.Minute)) && t.Before(to); t = t.Add(step) {
+				if i := int(t.Sub(from) / step); t.Before(from) || i >= n || fine[i] > 0 {
+					continue
 				}
+				add(t, p.USvh, p.CPS*60)
 			}
 		}
 	} else {
