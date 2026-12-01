@@ -116,11 +116,11 @@ function renderBand() {
   b.className = "band " + a.sev;
   b.innerHTML = `<svg viewBox="0 0 16 16" fill="currentColor">${SH[a.sev]}</svg>`
     + `<b>${esc(perigo ? T("Perigo no RC102") : T("Alarme no RC102"))} <span class="bv">${usv(rc.usvh)} µSv/h</span></b>`
-    + `<span class="bm">${esc(lim ? T("Acima do limite ({0}). Afaste-se e procure a fonte.", usv(lim)) : T("Afaste-se e procure a fonte."))}</span>`
+    + `<span class="bm">${esc(T("Afaste-se."))}</span>`
     + `<div class="ba"><button id="bWhat">${esc(T("O que fazer"))}</button><button class="s" id="bSil">${esc(a.quiet ? (perigo ? T("Silenciado") : T("Tocar de novo")) : T("Silenciar"))}</button></div>`;
   b.hidden = false;
   $("bSil").onclick = () => nat("silence");
-  $("bWhat").onclick = () => sheet(`<h3>${esc(T("O que fazer"))}</h3><p>${esc(T("Afaste-se do lugar onde a leitura subiu. A dose cai com a distância e com o tempo. Se a leitura continuar alta longe dali, confira se o RC102 está limpo e se não há algo radioativo com você."))}</p><button class="btn pri" onclick="closeSheet()">${esc(T("Entendi"))}</button>`);
+  $("bWhat").onclick = () => sheet(`<h3>${esc(T("O que fazer"))}</h3><p class="steps">${esc(T("1. Afaste-se de onde subiu."))}<br>${esc(T("2. Longe dali e ainda alto? A fonte está com você."))}${lim ? "<br>" + esc(T("3. Limite: {0} µSv/h.", usv(lim))) : ""}</p><button class="btn pri" onclick="closeSheet()">${esc(T("Entendi"))}</button>`);
 }
 
 function go(tab) {
