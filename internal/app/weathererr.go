@@ -33,6 +33,42 @@ type weatherHTTP struct{ code int }
 
 func (e weatherHTTP) Error() string { return fmt.Sprintf("serviço de clima respondeu %d", e.code) }
 
+// códigos do Winsock: no Windows o net devolve estes, e não o
+// syscall.ECONNREFUSED & cia., que lá são valores inventados (o próprio
+// net/error_windows.go compara com syscall.WSAECONNRESET). No Linux nenhum
+// erro tem esses números.
+const (
+	wsaENETUNREACH  syscall.Errno = 10051
+	wsaECONNABORTED syscall.Errno = 10053
+	wsaECONNRESET   syscall.Errno = 10054
+	wsaETIMEDOUT    syscall.Errno = 10060
+	wsaECONNREFUSED syscall.Errno = 10061
+	wsaEHOSTUNREACH syscall.Errno = 10065
+)
+
+// sockIs diz se o erro do sistema dentro de err é um desses códigos.
+func sockIs(err error, codes ...syscall.Errno) bool {
+	var e syscall.Errno
+	if !errors.As(err, &e) {
+		return false
+	}
+	for _, c := range codes {
+		if e == c {
+			return true
+		}
+	}
+	return false
+}
+
+// weatherWait é quanto a busca espera: o menor entre o prazo do pedido e o
+// do cliente (o httpClient desiste em 15 s, antes dos 20 s do pedido)
+func weatherWait() time.Duration {
+	if c := httpClient.Timeout; c > 0 && c < weatherTimeout {
+		return c
+	}
+	return weatherTimeout
+}
+
 // weatherCause põe em palavras por que a busca falhou (2.107.4: o ACE via só
 // "sem acesso ao serviço de clima" e não sabia o que era)
 func weatherCause(err error) (short, long string) {
@@ -56,13 +92,13 @@ func weatherCause(err error) (short, long string) {
 		return "sem internet (DNS)", "não achei o endereço do serviço de clima (DNS): o PC está sem internet ou o DNS da rede não respondeu"
 	case errors.As(err, &cv), errors.As(err, &ua):
 		return "certificado não confere", "o certificado do serviço de clima não confere: um antivírus, proxy ou a data do PC errada podem estar no meio"
-	case errors.Is(err, context.DeadlineExceeded), errors.As(err, &ne) && ne.Timeout():
-		return "sem resposta", fmt.Sprintf("o serviço de clima não respondeu em %d s", int(weatherTimeout/time.Second))
-	case errors.Is(err, syscall.ECONNREFUSED):
+	case errors.Is(err, context.DeadlineExceeded), errors.As(err, &ne) && ne.Timeout(), sockIs(err, wsaETIMEDOUT):
+		return "sem resposta", fmt.Sprintf("o serviço de clima não respondeu em %d s", int(weatherWait()/time.Second))
+	case sockIs(err, syscall.ECONNREFUSED, wsaECONNREFUSED):
 		return "conexão recusada", "a conexão com o serviço de clima foi recusada (firewall ou rede bloqueando?)"
-	case errors.Is(err, syscall.ECONNRESET), errors.Is(err, syscall.ECONNABORTED):
+	case sockIs(err, syscall.ECONNRESET, syscall.ECONNABORTED, wsaECONNRESET, wsaECONNABORTED):
 		return "conexão caiu", "a conexão com o serviço de clima caiu no meio"
-	case errors.Is(err, syscall.ENETUNREACH), errors.Is(err, syscall.EHOSTUNREACH):
+	case sockIs(err, syscall.ENETUNREACH, syscall.EHOSTUNREACH, wsaENETUNREACH, wsaEHOSTUNREACH):
 		return "sem rede", "o PC não tem caminho até o serviço de clima (rede desligada?)"
 	}
 	return "erro de rede", "não consegui falar com o serviço de clima"

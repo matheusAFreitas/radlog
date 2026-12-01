@@ -6808,3 +6808,5 @@ Clima: voltou a buscar a chuva.	Weather: fetching the rain again.
 clima: falhou ({0}): {1}	weather: failed ({0}): {1}
 O motivo também fica em Eventos.	The reason is also in Events.
 resposta vazia	empty answer
+Modelo: última tentativa falhou: {0}.	Model: last attempt failed: {0}.
+{0} · O motivo também fica em Eventos.	{0} · The reason is also in Events.

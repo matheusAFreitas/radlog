@@ -7,7 +7,9 @@ import (
 	"net"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"strings"
+	"syscall"
 	"testing"
 )
 
@@ -23,6 +25,14 @@ func TestWeatherCause(t *testing.T) {
 		{&weatherErr{err: context.DeadlineExceeded}, "sem resposta"},
 		{&weatherErr{Short: "resposta vazia", Long: "x"}, "resposta vazia"},
 		{&weatherErr{err: errors.New("qualquer")}, "erro de rede"},
+		// como o Windows devolve (Winsock), QA 2.107.4
+		{&weatherErr{err: &net.OpError{Op: "dial", Net: "tcp", Err: os.NewSyscallError("connectex", wsaECONNREFUSED)}}, "conexão recusada"},
+		{&weatherErr{err: &net.OpError{Op: "read", Net: "tcp", Err: os.NewSyscallError("wsarecv", wsaECONNRESET)}}, "conexão caiu"},
+		{&weatherErr{err: &net.OpError{Op: "read", Net: "tcp", Err: os.NewSyscallError("wsarecv", wsaECONNABORTED)}}, "conexão caiu"},
+		{&weatherErr{err: &net.OpError{Op: "dial", Net: "tcp", Err: os.NewSyscallError("connectex", wsaENETUNREACH)}}, "sem rede"},
+		{&weatherErr{err: &net.OpError{Op: "dial", Net: "tcp", Err: os.NewSyscallError("connectex", wsaEHOSTUNREACH)}}, "sem rede"},
+		{&weatherErr{err: &net.OpError{Op: "dial", Net: "tcp", Err: os.NewSyscallError("connectex", wsaETIMEDOUT)}}, "sem resposta"},
+		{&weatherErr{err: &net.OpError{Op: "dial", Net: "tcp", Err: os.NewSyscallError("connect", syscall.ECONNREFUSED)}}, "conexão recusada"},
 	} {
 		if s, l := weatherCause(c.err); s != c.want || l == "" {
 			t.Errorf("%v: %q %q", c.err, s, l)

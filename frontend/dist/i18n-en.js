@@ -12965,6 +12965,14 @@ const I18N_EN = {
 ]
 ],
 [
+"",
+"^((?:(?! · ).)+?) · O motivo também fica em Eventos\\.$",
+"${1} · The reason is also in Events.",
+[
+" · O motivo também fica em Eventos."
+]
+],
+[
 "(travado: valor ",
 "^\\(travado: valor ((?:(?! · ).)+?) não reconhecido\\)$",
 "(locked: value ${1} not recognized)",
@@ -13229,6 +13237,14 @@ const I18N_EN = {
 "radonscan: correction ${1} not undone: ${2}",
 [
 "radonscan: não desfiz a correção "
+]
+],
+[
+"Modelo: última tentativa falhou: ",
+"^Modelo: última tentativa falhou: ((?:(?! · ).)+?)\\.$",
+"Model: last attempt failed: ${1}.",
+[
+"Modelo: última tentativa falhou: "
 ]
 ],
 [
