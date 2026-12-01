@@ -13,17 +13,31 @@ import (
 func rcWriteTest(t *testing.T, a *App, from time.Time, mins int, usv float64, src string) {
 	t.Helper()
 	os.MkdirAll(a.rcDir(), 0o755)
-	path := filepath.Join(a.rcDir(), from.Format("2006-01")+".csv")
-	f, err := os.OpenFile(path, os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o644)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer f.Close()
-	if st, _ := f.Stat(); st.Size() == 0 {
-		fmt.Fprintln(f, rcHeader)
-	}
+	// cada minuto no arquivo do seu mês: um trecho que passa da virada do
+	// mês ia todo pro arquivo do começo, e o app não achava o resto (os testes
+	// da programada falhavam nos primeiros dias do mês)
+	files := map[string]*os.File{}
+	defer func() {
+		for _, f := range files {
+			f.Close()
+		}
+	}()
 	for i := 0; i < mins; i++ {
-		line := fmt.Sprintf("%s,%.3f,%.5f,%d", from.Add(time.Duration(i)*time.Minute).Format(time.RFC3339), usv*60, usv, 60)
+		m := from.Add(time.Duration(i) * time.Minute)
+		k := m.Format("2006-01")
+		f := files[k]
+		if f == nil {
+			var err error
+			f, err = os.OpenFile(filepath.Join(a.rcDir(), k+".csv"), os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o644)
+			if err != nil {
+				t.Fatal(err)
+			}
+			files[k] = f
+			if st, _ := f.Stat(); st.Size() == 0 {
+				fmt.Fprintln(f, rcHeader)
+			}
+		}
+		line := fmt.Sprintf("%s,%.3f,%.5f,%d", m.Format(time.RFC3339), usv*60, usv, 60)
 		if src != "" {
 			line += "," + src
 		}

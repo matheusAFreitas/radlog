@@ -1,5 +1,26 @@
 # Versões
 
+## 2.107.4
+- Chuva: quando o serviço de clima (Open-Meteo) falha, a barra agora diz o
+  motivo em poucas palavras ("sem internet (DNS)", "serviço fora do ar
+  (erro 503)", "sem resposta"…) em vez de sempre "sem acesso ao serviço de
+  clima". A explicação completa fica na dica e vai para os Eventos, com o
+  detalhe técnico e a hora da próxima tentativa. Ela entra uma vez por
+  motivo, e quando a busca volta a funcionar entra "Clima: voltou a buscar a
+  chuva."
+- Configurações › Chuva no gráfico: em inglês, a linha do modelo e a do
+  radar saíam meio em português.
+
+**English**
+- Rain: when the weather service (Open-Meteo) fails, the bar now gives the
+  reason in a few words ("no internet (DNS)", "service down (error 503)",
+  "no answer"…) instead of always "no access to the weather service". The
+  full explanation is in the tooltip and goes to Events, with the technical
+  detail and the time of the next try. It is logged once per reason, and
+  when fetching works again "Weather: fetching the rain again." is logged.
+- Settings › Rain on the chart: in English, the model and radar lines came
+  out half in Portuguese.
+
 ## 2.107.3
 - Gráficos: no zoom fino (um ponto a cada 5 s a 30 s), o RC102 sumia no
   trecho em que ele estava com o celular e os minutos chegaram pela nuvem.
