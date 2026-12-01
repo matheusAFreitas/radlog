@@ -257,6 +257,7 @@ func (a *App) GetRcSpectrogram(fromMs, toMs int64, rowSec int, eMax float64) (Rc
 		}
 	}
 	sort.Slice(rows, func(i, j int) bool { return rows[i].T < rows[j].T })
+	rows = rcSpecDedupRows(rows) // PC e celular gravando o mesmo RC102
 	out.First = a.rcSpecFirstRow(names, days)
 	rcSgFill(&out, rows)
 	return out, nil
