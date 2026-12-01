@@ -235,7 +235,11 @@ function agora() {
   if (off) {
     h += `<div class="card" style="gap:8px"><b style="font-size:14px">${esc(T("O RC102 está com o PC"))}</b><span class="small">${esc(T("O celular não tenta conectar até você pegar de volta. Nada se perde: o RC102 guarda o histórico e o PC lê quando conectar."))}</span><button class="btn pri" id="bTake">${esc(T("Pegar o RC102"))}</button></div>`;
   }
-  const { max, maxAt } = rcSeries();
+  let { max, maxAt } = rcSeries();
+  // o gráfico tem um valor por minuto (média): o pico ao vivo de um alarme
+  // fica maior que ele e o cartão mostrava menos que o número grande (01/12)
+  const lp = state.livePeak, spanMs = (state.span === "24h" ? 24 : 6) * 3600e3;
+  if (lp && Date.now() - lp.t < spanMs && (max == null || lp.v > max)) { max = lp.v; maxAt = lp.t; }
   const today = todayDose(rc);
   h += `<div class="two"><div class="card"><span class="k">${esc(T("Dose hoje"))}</span><span class="v">${fmt(today, today < 10 ? 2 : 1)} µSv</span><span class="d">${esc(rc.todayDevOK ? T("somada pelo RC102") : T("pelo que o app gravou"))}</span></div>`
     + `<div class="card"><span class="k">${esc(T("Pico ({0})", state.span))}</span><span class="v">${max != null ? usv(max) : "—"}</span><span class="d">${max != null ? esc(T("µSv/h às {0}", hhmm(maxAt))) : "&nbsp;"}</span></div></div>`;
@@ -1296,6 +1300,10 @@ window.addEventListener("pointercancel", untouch, true);
 on("radiacode", (rc) => {
   const was = state.rc && state.rc.state;
   state.rc = rc;
+  if (rc.state === "conectado" && rc.usvh > 0) {
+    const lp = state.livePeak, t = rc.time || Date.now();
+    if (!lp || rc.usvh >= lp.v || Date.now() - lp.t > 24 * 3600e3) state.livePeak = { v: rc.usvh, t };
+  }
   if (touching) { renderConn(); renderBand(); }
   else if (state.tab === "agora" && state.paired) {
     // não redesenha o gráfico a cada segundo enquanto a pessoa arrasta
