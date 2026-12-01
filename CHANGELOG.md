@@ -1,5 +1,18 @@
 # Versões
 
+## 2.107.3
+- Gráficos: no zoom fino (um ponto a cada 5 s a 30 s), o RC102 sumia no
+  trecho em que ele estava com o celular e os minutos chegaram pela nuvem.
+  A média do trecho também saía errada. Agora, onde não há leitura por
+  segundo, entra o valor do minuto, como já acontecia antes da última hora.
+
+**English**
+- Charts: in the fine zoom (one point every 5 s to 30 s), the RC102 vanished
+  in the stretch when it was with the phone and the minutes came through the
+  cloud. The stretch average was wrong too. Now, where there are no
+  per-second readings, the minute value is used, as already happened before
+  the last hour.
+
 ## 2.107.2
 - Fundo de casa: no gráfico "Fundo nas últimas semanas", a linha do mouse
   desalinhava do cursor, cada vez mais perto das bordas. Quando o app
