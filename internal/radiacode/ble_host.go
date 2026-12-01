@@ -62,6 +62,10 @@ type bleAndroid struct {
 	got  int
 	bad  string
 	sent time.Time
+	// para o registro da queda: quando conectou e o último pedido grande
+	// (ele liga a conexão rápida, que volta à normal 8 s depois: a troca de
+	// prioridade é suspeita de travar o RC102)
+	openAt, bigAt time.Time
 }
 
 // BLENotify entrega uma notificação que chegou no Android.
@@ -130,7 +134,7 @@ func hostOpen(addr string) (Transport, error) {
 	if h == nil {
 		return nil, ErrNoHost
 	}
-	b := &bleAndroid{h: h, as: newAssembler(), resp: make(chan []byte, 1)}
+	b := &bleAndroid{h: h, as: newAssembler(), resp: make(chan []byte, 1), openAt: time.Now()}
 	bleMu.Lock()
 	old := bleCur
 	bleCur = b
@@ -166,6 +170,9 @@ func (b *bleAndroid) Exchange(req []byte) ([]byte, error) {
 	// rádio do celular; ACE: "prioridade ao carro"); só a resposta grande
 	// (espectro, espectrograma…) pede a rápida por uns segundos
 	if bigReq(req) {
+		b.mu.Lock()
+		b.bigAt = time.Now()
+		b.mu.Unlock()
 		if f, ok := b.h.(interface{ Fast() }); ok {
 			f.Fast()
 		}
@@ -279,6 +286,7 @@ func (b *bleAndroid) logTimeout(req []byte, after time.Duration) {
 	}
 	b.mu.Lock()
 	got, bad, part, want := b.got, b.bad, len(b.as.data), b.as.want
+	openAt, bigAt := b.openAt, b.bigAt
 	b.mu.Unlock()
 	cmd := reqName(req)
 	what := "nada chegou"
@@ -313,6 +321,14 @@ func (b *bleAndroid) logTimeout(req []byte, after time.Duration) {
 			what += " · não deu para perguntar ao rádio"
 		}
 	}
+	// 01/12: o RC102 trava também parado e com sinal forte; quanto tempo
+	// depois de conectar e do último pedido grande (troca de prioridade)
+	if !openAt.IsZero() {
+		what += fmt.Sprintf(" · conectado há %s", bleAgo(openAt))
+	}
+	if !bigAt.IsZero() {
+		what += fmt.Sprintf(" · último pedido grande há %s", bleAgo(bigAt))
+	}
 	f("RC102 (Bluetooth): sem resposta em %s ao pedido %s: %s", after, cmd, what)
 }
 
@@ -334,3 +350,12 @@ func (b *bleAndroid) Close() error {
 }
 
 func (b *bleAndroid) Kind() string { return "bluetooth" }
+
+// bleAgo: tempo desde t, arredondado para o registro (s até 2 min, depois min)
+func bleAgo(t time.Time) string {
+	d := time.Since(t)
+	if d < 2*time.Minute {
+		return fmt.Sprintf("%d s", int(d.Seconds()))
+	}
+	return fmt.Sprintf("%d min", int(d.Minutes()))
+}

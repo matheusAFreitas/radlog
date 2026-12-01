@@ -35,9 +35,11 @@ const (
 	rcRetryBLE  = 30 * time.Second
 	// rcRetryBLEMobile: o primeiro intervalo no celular (15 s, 30 s, 1 min)
 	rcRetryBLEMobile = 15 * time.Second
-	rcDirName        = "radiacode"
-	rcHeader         = "hora,cps,usvh,n"
-	rcCompareMax     = 24 * 60
+	// rcAfterDrop: no celular, a primeira tentativa depois de uma queda
+	rcAfterDrop  = 6 * time.Second
+	rcDirName    = "radiacode"
+	rcHeader     = "hora,cps,usvh,n"
+	rcCompareMax = 24 * 60
 )
 
 // RcState é o que a tela mostra do Radiacode.
@@ -392,7 +394,8 @@ func (a *App) rcLoop() {
 	// deixavam o RC102 de fora 4 a 6 min por queda (registros de 23 a 25/11).
 	bleGap := func() time.Duration {
 		if a.mobile {
-			return rcRetryBLEMobile << min(bleFails, 2)
+			// a 1ª falha logo depois de uma queda não aumenta o intervalo
+			return rcRetryBLEMobile << min(max(bleFails-1, 0), 2)
 		}
 		return rcRetryBLE << min(bleFails, 5)
 	}
@@ -413,8 +416,8 @@ func (a *App) rcLoop() {
 		}
 		tr, err := radiacode.OpenUSB()
 		if errors.Is(err, radiacode.ErrNotFound) && ble != "" && radiacode.BLESupported {
-			if time.Since(lastBLE) < bleGap() && !a.rc.bleNow.Swap(false) {
-				wait(rcRetryUSB)
+			if left := bleGap() - time.Since(lastBLE); left > 0 && !a.rc.bleNow.Swap(false) {
+				wait(min(rcRetryUSB, left))
 				continue
 			}
 			lastBLE = time.Now()
@@ -458,8 +461,11 @@ func (a *App) rcLoop() {
 		a.rcRun(dev)
 		if viaBLE && a.mobile {
 			// no celular ninguém mais disputa o RC102: a conexão caiu (o
-			// Bluetooth travou), reconecta já
-			a.rc.bleNow.Store(true)
+			// Bluetooth travou). 01/12: reconectar na hora nunca deu certo
+			// (o RC102 travado não aceita; a tentativa esperava 15 s e a
+			// próxima vinha só 30 s depois da queda). Agora tenta em
+			// rcAfterDrop e, se falhar, de novo 15 s depois.
+			lastBLE = time.Now().Add(rcAfterDrop - rcRetryBLEMobile)
 			bleFails = 0
 		} else if viaBLE {
 			if time.Since(began) < 2*time.Minute {

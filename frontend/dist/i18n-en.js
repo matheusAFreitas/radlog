@@ -15899,6 +15899,14 @@ const I18N_EN = {
 ]
 ],
 [
+"· último pedido grande há ",
+"^· último pedido grande há ((?:(?! · ).)+?)$",
+"· last big request ${1} ago",
+[
+"· último pedido grande há "
+]
+],
+[
 "ERRO o app tinha travado: ",
 "^ERRO o app tinha travado: ((?:(?! · ).)+?)$",
 "ERROR the app had hung: ${1}",
@@ -16552,6 +16560,14 @@ const I18N_EN = {
 [
 " registros, ",
 " minuto novo"
+]
+],
+[
+"último pedido grande há ",
+"^último pedido grande há ((?:(?! · ).)+?)$",
+"last big request ${1} ago",
+[
+"último pedido grande há "
 ]
 ],
 [
@@ -20527,6 +20543,14 @@ const I18N_EN = {
 ]
 ],
 [
+"· conectado há ",
+"^· conectado há ((?:(?! · ).)+?)$",
+"· connected ${1} ago",
+[
+"· conectado há "
+]
+],
+[
 "",
 "^((?:(?! · ).)+?) não abriu \\(((?:(?! · ).)+?)\\)$",
 "${1} did not open (${2})",
@@ -21203,6 +21227,14 @@ const I18N_EN = {
 "found on ${1}",
 [
 "encontrei em "
+]
+],
+[
+"conectado há ",
+"^conectado há ((?:(?! · ).)+?)$",
+"connected ${1} ago",
+[
+"conectado há "
 ]
 ],
 [
@@ -24029,6 +24061,12 @@ const I18N_EN = {
 "",
 "^((?:(?! · ).)+?), ((?:(?! · ).)+?)$",
 "${1}, ${2}",
+[]
+],
+[
+"",
+"^((?:(?! · ).)+?) s$",
+"${1} s",
 []
 ]
 ]
