@@ -165,16 +165,33 @@ func (a *App) rcSpecEach(fromMs, toMs int64, fn func(r rcSpecRow)) {
 	}
 	a.rcSpecFlush()
 	names, days := a.rcSpecFiles()
-	for i, name := range names {
-		// uma linha que cobre a saída inteira pode ser gravada no dia seguinte
-		if days[i].UnixMilli() > toMs+24*3600e3 || days[i].AddDate(0, 0, 1).UnixMilli() < fromMs {
-			continue
-		}
-		for _, r := range a.rcSpecRead(name) {
-			if r.T > fromMs && float64(r.T)-r.S*1000 < float64(toMs) {
-				fn(r)
+	// linhas de buraco ficam para o fim: tira delas o que as linhas por
+	// minuto (de qualquer aparelho) já contam (rcspecdedup.go). Duas
+	// passadas para não guardar o mês inteiro na memória.
+	var d rcSpecDedup
+	pass := func(each func(r rcSpecRow)) {
+		for i, name := range names {
+			// uma linha que cobre a saída inteira pode ser gravada no dia seguinte
+			if days[i].UnixMilli() > toMs+24*3600e3 || days[i].AddDate(0, 0, 1).UnixMilli() < fromMs {
+				continue
+			}
+			for _, r := range a.rcSpecRead(name) {
+				if r.T > fromMs && float64(r.T)-r.S*1000 < float64(toMs) {
+					each(r)
+				}
 			}
 		}
+	}
+	pass(func(r rcSpecRow) { d.add(r) })
+	pass(func(r rcSpecRow) {
+		if rcSpecIsGap(r) {
+			return
+		}
+		fn(r)
+		d.fine(r)
+	})
+	for _, r := range d.done() {
+		fn(r)
 	}
 }
 
