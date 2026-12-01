@@ -1,5 +1,82 @@
 # Versões
 
+## 2.107.2
+- Fundo de casa: no gráfico "Fundo nas últimas semanas", a linha do mouse
+  desalinhava do cursor, cada vez mais perto das bordas. Quando o app
+  recalculava com outra tela aberta, o gráfico era desenhado estreito e
+  ficava centralizado. Agora ele é desenhado de novo na largura certa ao
+  aparecer, e a linha segue o mouse mesmo assim. A dica do dia não passa
+  mais da borda direita.
+- Alertas: o gráfico "Conferido com o outro aparelho" é desenhado de novo
+  quando a janela muda de tamanho (antes ficava estreito e no meio).
+
+**English**
+- Home background: in the "Background over recent weeks" chart, the mouse
+  line drifted away from the cursor, more and more toward the edges. When
+  the app recalculated while another screen was open, the chart was drawn
+  narrow and ended up centered. Now it is redrawn at the right width when it
+  shows up, and the line follows the mouse anyway. The day tooltip no
+  longer goes past the right edge.
+- Alerts: the "Checked against the other device" chart is redrawn when the
+  window changes size (it used to stay narrow and centered).
+
+## 2.107.1
+- GQ RadonScan: "Estava em outro cômodo…", na pergunta de quando o
+  aparelho volta depois de um buraco, agora corrige só as horas sem
+  leitura. O cômodo de agora continua o mesmo. O painel mostra o buraco
+  ("de ontem 10:00 a ontem 19:00, 9 h") e, depois de confirmar, dá pra
+  desfazer por alguns segundos.
+
+**English**
+- GQ RadonScan: "It was in another room…", in the question shown when the
+  device comes back after a gap, now corrects only the hours without
+  readings. The current room stays the same. The panel shows the gap
+  ("from yesterday 10:00 to yesterday 19:00, 9 h") and, after confirming,
+  it can be undone for a few seconds.
+
+## 2.107.0
+- GQ RadonScan: o seletor Sala/Quarto/Outro, que trocava o cômodo no
+  clique, deu lugar ao botão "Trocar cômodo". Ele abre um painel com o
+  cômodo e o "desde quando" (agora, há 30 min, há 1 h ou outro horário), e
+  nada muda antes do Confirmar. Com um horário no passado, as horas desde
+  ele passam a contar no cômodo novo. Em cima aparece onde ele está e desde
+  quando ("No Quarto · desde ontem 21:40").
+- GQ RadonScan: quando o aparelho volta depois de mais de 1 h sem leitura,
+  o app pergunta se ele continuou no mesmo cômodo. "Estava em outro
+  cômodo…" abre o painel já com o começo do buraco. A pergunta some ao
+  responder ou depois de 24 h.
+- GQ RadonScan: a lista "Onde esteve", embaixo do gráfico, mostra um
+  trecho por linha. "Corrigir" (ou um clique na faixa do gráfico) troca o
+  cômodo, o começo e o fim do trecho, e o trecho vizinho se ajusta. Depois
+  de salvar, dá pra desfazer por alguns segundos. A tabela por cômodo e o
+  Agora acompanham a correção.
+- GQ RadonScan: dá pra criar cômodos ("+ Novo cômodo") e renomear qualquer
+  um em "Editar cômodos". Só se apaga um cômodo criado e sem horas.
+- As leituras gravadas não mudam: trocas e correções ficam num arquivo à
+  parte (radonscan-correcoes.csv) e entram na hora de mostrar.
+
+**English**
+- GQ RadonScan: the Living room/Bedroom/Other selector, which changed the
+  room on click, became the "Change room" button. It opens a panel with the
+  room and "since when" (now, 30 min ago, 1 h ago or another time), and
+  nothing changes before Confirm. With a time in the past, the hours since
+  then count in the new room. The top shows where it is and since when
+  ("In the bedroom · since yesterday 21:40").
+- GQ RadonScan: when the device comes back after more than 1 h without
+  readings, the app asks whether it stayed in the same room. "It was in
+  another room…" opens the panel set to the start of the gap. The question
+  goes away once answered or after 24 h.
+- GQ RadonScan: the "Where it was" list, under the chart, shows one stretch
+  per line. "Fix" (or a click on the chart band) changes the stretch's
+  room, start and end, and the neighbouring stretch adjusts. After saving,
+  it can be undone for a few seconds. The per-room table and Now follow the
+  correction.
+- GQ RadonScan: rooms can be created ("+ New room") and any room can be
+  renamed in "Edit rooms". Only a created room with no hours can be
+  deleted.
+- Recorded readings don't change: room changes and corrections go to a
+  separate file (radonscan-correcoes.csv) and are applied when shown.
+
 ## 2.106.5
 - App em inglês: a janela de atualização mostrava "Baixando and
   conferindo…" durante o download. Ela agora sai toda em inglês, inclusive

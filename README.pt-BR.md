@@ -108,8 +108,10 @@ trechos continuam contando na dose, mas não entram no fundo da casa.
   longe do PC. Cada cartão se explica em "Como funciona".
 - **GQ RadonScan** (opcional): radônio no ar, em Bq/m³. As quatro médias
   que o aparelho guarda (1 hora, 1 dia, 1 semana, longo prazo), o gráfico da
-  última semana, onde ele está (sala, quarto, outro) e o radônio de cada
-  cômodo junto do fundo do GMC-800. Só leitura; não entra na dose.
+  última semana, em que cômodo ele está (sala, quarto, outro ou os que você
+  criar, com "desde quando" e trechos que dá pra corrigir depois) e o
+  radônio de cada cômodo junto do fundo do GMC-800. Só leitura; não entra
+  na dose.
 - **Configurações**: alarmes e níveis do app, janela e tela (tamanho,
   densidade, número no ícone da bandeja, pulso), dados, backup e
   nuvem.

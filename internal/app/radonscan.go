@@ -38,9 +38,6 @@ const (
 	radonGapMax = 2 * time.Hour // buraco maior que isso não conta como tempo no cômodo
 )
 
-// cômodos que a pessoa pode escolher ("" = não disse)
-var radonPlaces = map[string]bool{"": true, "sala": true, "quarto": true, "outro": true}
-
 // RadonRow é uma leitura gravada (médias em pCi/L, como o aparelho manda).
 type RadonRow struct {
 	T     int64   `json:"t"`
@@ -81,6 +78,15 @@ type RadonState struct {
 	// com Mem), buracos que a memória ainda não cobriu e a última leitura dela
 	Gaps    []RadonGap      `json:"gaps"`
 	MemLast *RadonMemResult `json:"memLast"`
+	// 2.107.0 (radonrooms.go): cômodos, trechos dos últimos 7 dias, desde
+	// quando está no cômodo atual, a pergunta de quando volta de um buraco
+	// e, só na resposta de uma troca/correção/criação, o id dela
+	Rooms     []RadonRoomInfo `json:"rooms"`
+	Stretches []RadonStretch  `json:"stretches"`
+	Since     int64           `json:"since"`
+	Back      *RadonBack      `json:"back"`
+	UndoID    string          `json:"undoId,omitempty"`
+	NewRoom   string          `json:"newRoom,omitempty"`
 }
 
 type radonState struct {
@@ -99,6 +105,10 @@ type radonState struct {
 	memLast  *RadonMemResult
 	memTries int       // tentativas automáticas nesta conexão
 	memNext  time.Time // próxima tentativa automática
+	// correções de cômodo (2.107.0): o arquivo e o cômodo de antes de cada
+	// uma que mudou o atual (pro "Desfazer")
+	fixMu     sync.Mutex
+	undoPlace map[string]string
 }
 
 func (a *App) radonPath() string { return filepath.Join(a.dataDir, "radonscan.csv") }
@@ -397,63 +407,10 @@ func (a *App) radonLoadSaved() {
 }
 
 // radonPlaceStats: tempo em cada cômodo (cada linha vale até a próxima,
-// no máximo radonGapMax), a média de 1 hora no tempo e o fundo do GMC-800 em
-// casa no mesmo período.
+// no máximo radonGapMax; as da memória valem a hora delas), a média de 1
+// hora no tempo e o fundo do GMC-800 em casa no mesmo período.
 func radonPlaceStats(rows []RadonRow, now time.Time, gmcMean func(from, to time.Time) (float64, int)) []RadonPlaceStat {
-	type acc struct {
-		hours, sum float64
-		spans      [][2]time.Time
-	}
-	by := map[string]*acc{}
-	var order []string
-	for i, r := range rows {
-		if r.Place == "" {
-			continue
-		}
-		end := now
-		if i+1 < len(rows) {
-			end = time.UnixMilli(rows[i+1].T)
-		}
-		from := time.UnixMilli(r.T)
-		if end.Sub(from) > radonGapMax {
-			end = from.Add(radonGapMax)
-		}
-		h := end.Sub(from).Hours()
-		if h <= 0 {
-			continue
-		}
-		x := by[r.Place]
-		if x == nil {
-			x = &acc{}
-			by[r.Place] = x
-			order = append(order, r.Place)
-		}
-		x.hours += h
-		x.sum += h * r.Hour
-		if n := len(x.spans); n > 0 && !x.spans[n-1][1].Before(from) {
-			x.spans[n-1][1] = end
-		} else {
-			x.spans = append(x.spans, [2]time.Time{from, end})
-		}
-	}
-	var out []RadonPlaceStat
-	for _, p := range order {
-		x := by[p]
-		st := RadonPlaceStat{Place: p, Hours: x.hours, PCiL: x.sum / x.hours}
-		if gmcMean != nil {
-			var tot float64
-			for _, sp := range x.spans {
-				m, n := gmcMean(sp[0], sp[1])
-				tot += m * float64(n)
-				st.GmcMin += n
-			}
-			if st.GmcMin > 0 {
-				st.GmcCPM = tot / float64(st.GmcMin)
-			}
-		}
-		out = append(out, st)
-	}
-	return out
+	return radonSpanStats(radonSpans(rows, nil, now), gmcMean)
 }
 
 // radonGmcMean é o CPM médio do GMC-800 em casa (fora das medições) entre
@@ -489,10 +446,12 @@ func (a *App) radonGmcMean() func(from, to time.Time) (float64, int) {
 // por cômodo.
 func (a *App) GetRadonScan() RadonState {
 	now := time.Now()
-	rows := a.radonRows()
+	rows, all, sp, fixes := a.radonView(now)
 	a.mu.Lock()
 	place := a.settings.RadonPlace
 	known := a.settings.RadonPort != ""
+	saved := append([]RadonRoom(nil), a.settings.RadonRooms...)
+	ack := a.settings.RadonBackAck
 	a.mu.Unlock()
 	a.radon.mu.Lock()
 	st := RadonState{State: a.radon.state, Err: a.radon.err, Place: place}
@@ -516,15 +475,45 @@ func (a *App) GetRadonScan() RadonState {
 		st.First = rows[0].T
 	}
 	mem := a.radonMemRows()
-	all := radonMergeMem(rows, mem)
 	cut := now.Add(-radonWeek).UnixMilli()
 	for _, r := range all {
 		if r.T >= cut {
 			st.Rows = append(st.Rows, r)
 		}
 	}
-	st.Places = radonPlaceStats(all, now, a.radonGmcMean())
+	radonFixRows(st.Rows, fixes)
+	if st.Last != nil {
+		l := *st.Last
+		if p := radonPlaceOf(sp, l.T); p != "" {
+			l.Place = p
+		}
+		st.Last = &l
+	}
+	st.Places = radonSpanStats(sp, a.radonGmcMean())
 	st.Gaps = radonGaps(rows, mem, now)
+	hours := map[string]float64{}
+	for _, p := range st.Places {
+		hours[p.Place] = p.Hours
+	}
+	for _, r := range radonRooms(saved) {
+		st.Rooms = append(st.Rooms, RadonRoomInfo{ID: r.ID, Name: r.Name, Default: radonIsDefault(r.ID), Hours: hours[r.ID]})
+	}
+	for _, s := range radonPlaceStretches(sp) {
+		if s.To >= cut {
+			st.Stretches = append(st.Stretches, s)
+		}
+	}
+	if n := len(st.Stretches); n > 0 {
+		last := &st.Stretches[n-1]
+		// ainda nele: conectado e a última leitura cobre até agora
+		if st.State == "conectado" && now.UnixMilli()-last.To <= radonGapMax.Milliseconds() && last.Place == place {
+			last.Now, last.To = true, now.UnixMilli()
+		}
+		if last.Place == place && place != "" {
+			st.Since = last.From
+		}
+	}
+	st.Back = radonBackGap(rows, sp, ack, now)
 	a.radon.mu.Lock()
 	if a.radon.memLast != nil {
 		m := *a.radon.memLast
@@ -535,21 +524,12 @@ func (a *App) GetRadonScan() RadonState {
 	return st
 }
 
-// SetRadonPlace muda o cômodo onde o RadonScan está ("sala", "quarto",
-// "outro" ou "" para não dizer). A próxima leitura já sai com ele.
+// SetRadonPlace muda o cômodo onde o RadonScan está daqui pra frente (o id
+// de um cômodo ou "" para não dizer). A próxima leitura já sai com ele.
 func (a *App) SetRadonPlace(place string) (RadonState, error) {
-	if !radonPlaces[place] {
+	if !a.radonPlaceOK(place) {
 		return a.GetRadonScan(), fmt.Errorf("cômodo desconhecido: %q", place)
 	}
-	a.mu.Lock()
-	old := a.settings.RadonPlace
-	a.settings.RadonPlace = place
-	a.saveSettingsLocked()
-	a.mu.Unlock()
-	if old != place {
-		a.logf("radonscan: cômodo %q → %q", old, place)
-		a.radonPlaceLog(place, time.Now())
-		a.radonWake() // lê agora e grava a linha com o cômodo novo
-	}
+	a.radonSetPlace(place, time.Now())
 	return a.GetRadonScan(), nil
 }

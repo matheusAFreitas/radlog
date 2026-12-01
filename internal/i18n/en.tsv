@@ -6768,3 +6768,69 @@ Histórico baixado: {0} registros, {1} minutos novos, {2} alertas encontrados (l
 escrita {0} recusada	write {0} refused
 Google respondeu {0}	Google answered {0}
 alarmes: registros recusados ({0})	alarms: registers refused ({0})
+# 2.107.0: cômodos do RadonScan (trocar com "desde quando", corrigir trechos, criar e renomear)
+Trocar cômodo	Change room
+Cômodo não escolhido	Room not chosen
+Na Sala	In the living room
+No Quarto	In the bedroom
+Em Outro	In Other
+na Sala	in the living room
+no Quarto	in the bedroom
+em Outro	in Other
+Em	In
+em	in
+Para onde foi	Where it went
++ Novo cômodo	+ New room
+Nome do cômodo	Room name
+Nome do cômodo novo	New room name
+Nome novo	New name
+Criar	Create
+Editar cômodos	Edit rooms
+Desde quando	Since when
+Desde que horas	Since what time
+há 30 min	30 min ago
+há 1 h	1 h ago
+outro horário	another time
+Escolha o cômodo.	Choose the room.
+Escolha um horário que já passou.	Choose a time that has already passed.
+Passa a contar como	Counts as
+a partir de agora.	from now on.
+As leituras desde	Readings since
+({0}) passam a contar como	({0}) now count as
+Apagar só aparece em cômodo sem horas. Um cômodo com horas não some: os trechos dele mudam de cômodo pela lista "Onde esteve".	Delete only shows for a room without hours. A room with hours doesn't go away: its stretches change room in the "Where it was" list.
+Onde esteve	Where it was
+Começo	Start
+O fim precisa ser depois do começo.	The end has to be after the start.
+Trecho corrigido.	Stretch corrected.
+Voltou depois de {0} sem leitura	Came back after {0} without readings
+Ele continuou	Did it stay
+Estava em outro cômodo…	It was in another room…
+Certo: as {0} ficam	OK: the {0} stay
+Escolha onde o RadonScan está (em "Trocar cômodo", em cima). Com pelo menos um dia em cada cômodo, o radônio de cada um aparece aqui junto do fundo do GMC-800 no mesmo período.	Choose where the RadonScan is (in "Change room", at the top). With at least a day in each room, each room's radon shows here next to the GMC-800 background for the same period.
+Clique numa faixa de cômodo (ou em "Corrigir" na lista) para mudar aquele trecho.	Click a room band (or "Fix" in the list) to change that stretch.
+Corrigir: {0}, {1} a {2}	Fix: {0}, {1} to {2}
+dá pra voltar no máximo 8 dias	you can go back at most 8 days
+escreva um nome para o cômodo	type a name for the room
+esse cômodo tem horas gravadas; mude os trechos dele antes	this room has recorded hours; change its stretches first
+esse trecho mudou; abra a lista de novo	this stretch changed; open the list again
+horário fora do período gravado	time outside the recorded period
+nome comprido demais (até {0} letras)	name too long (up to {0} letters)
+não consegui desfazer	couldn't undo
+não consegui gravar a correção	couldn't save the correction
+não consegui gravar a troca de cômodo	couldn't save the room change
+o fim precisa ser depois do começo	the end has to be after the start
+os cômodos padrão não se apagam	the default rooms can't be deleted
+radonscan: correção {0} desfeita	radonscan: correction {0} undone
+radonscan: cômodo novo {0}	radonscan: new room {0}
+radonscan: cômodo {0} desde {1} (correção {2})	radonscan: room {0} since {1} (correction {2})
+radonscan: não desfiz a correção {0}: {1}	radonscan: correction {0} not undone: {1}
+radonscan: não gravei a correção de cômodo: {0}	radonscan: room correction not saved: {0}
+radonscan: não gravei a correção de trecho: {0}	radonscan: stretch correction not saved: {0}
+radonscan: trecho {0}–{1} corrigido para {2}, {3}–{4} (correção {5})	radonscan: stretch {0}–{1} corrected to {2}, {3}–{4} (correction {5})
+(de {0} a {1})	(from {0} to {1})
+{0} · de {1} a {2}	{0} · from {1} to {2}
+As horas sem leitura (de {0} a {1}, {2}) passam a contar como	The hours without readings (from {0} to {1}, {2}) now count as
+O cômodo de agora continua	The current room stays
+As horas sem leitura ficaram	The hours without readings are now
+radonscan: buraco {0}–{1} no cômodo {2} (correção {3})	radonscan: gap {0}–{1} in room {2} (correction {3})
+radonscan: não gravei a correção do buraco: {0}	radonscan: couldn't save the gap correction: {0}

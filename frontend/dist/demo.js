@@ -55,25 +55,58 @@ function demoGrade(ps, live) {
 }
 // a versão do app (igual à do internal/app/version.go: o CI confere)
 const demoObjTest = {};
-const DEMO_VERSION = "2.106.5";
+const DEMO_VERSION = "2.107.2";
 
-let demoRadonPlace = "quarto";
-function demoRadon() {
+// 2.107.0: trechos de cômodo (o caso de 25/11: voltou "sala" e só trocou
+// 1h20 depois), cômodos e correções, tudo só na memória da demonstração
+const demoRn = { place: "quarto", rooms: [{ id: "sala", name: "" }, { id: "quarto", name: "" }, { id: "outro", name: "" }], segs: null, undo: {}, n: 0, backAck: 0 };
+function demoRnSegs(h0, now) {
+  if (!demoRn.segs) demoRn.segs = [{ p: "sala", a: h0, b: h0 + 120 * 36e5 }, { p: "quarto", a: h0 + 120 * 36e5, b: now - (7 * 36e5 + 80 * 6e4) }, { p: "sala", a: now - (7 * 36e5 + 80 * 6e4), b: now - 7 * 36e5 }, { p: "quarto", a: now - 7 * 36e5, b: now + 365 * 864e5 }];
+  return demoRn.segs;
+}
+function demoRnSet(p, a, b) {
+  if (!demoRn.segs) demoRadon();
+  const o = [];
+  for (const s of demoRn.segs) {
+    if (s.b <= a || s.a >= b) { o.push(s); continue; }
+    if (s.a < a) o.push({ p: s.p, a: s.a, b: a });
+    if (s.b > b) o.push({ p: s.p, a: b, b: s.b });
+  }
+  o.push({ p, a, b });
+  o.sort((x, y) => x.a - y.a);
+  const m = [];
+  for (const s of o) { const l = m[m.length - 1]; if (s.b <= s.a) continue; if (l && l.p === s.p && l.b >= s.a) l.b = Math.max(l.b, s.b); else m.push({ ...s }); }
+  demoRn.segs = m;
+}
+function demoRadonPlace(p, since) { demoRnSet(p, since, Date.now() + 365 * 864e5); demoRn.place = p; }
+function demoRnSnap(prevPlace) { const id = "e" + ++demoRn.n; demoRn.undo[id] = { segs: JSON.stringify(demoRn.segs), place: prevPlace }; return id; }
+function demoRadon(extra) {
   const now = Date.now(), h0 = Math.floor(now / 36e5) * 36e5 - 167 * 36e5, rows = [];
+  const segs = demoRnSegs(h0, now), at = (t) => (segs.find((s) => s.a <= t && t < s.b) || {}).p || "";
   for (let i = 0; i < 168; i++) {
-    const t = h0 + i * 36e5, hr = new Date(t).getHours(), sala = i < 120;
+    const t = h0 + i * 36e5, hr = new Date(t).getHours(), sala = at(t) === "sala";
     // de madrugada, com a casa fechada, sobe; de dia, com janela aberta, cai
     const v = (sala ? 0.62 : 0.38) + Math.cos((hr - 4) / 24 * 2 * Math.PI) * 0.2 + Math.sin(i * 1.7) * 0.05;
-    const r = { t, place: sala ? "sala" : "quarto", hour: Math.max(0.05, +v.toFixed(2)), day: sala ? 0.6 : 0.42, week: 0.55, long: 0.55 };
+    const r = { t, place: at(t), hour: Math.max(0.05, +v.toFixed(2)), day: sala ? 0.6 : 0.42, week: 0.55, long: 0.55 };
     // 2.106.0: uma noite com o PC desligado, trazida da memória do aparelho
     if (i >= 150 && i < 159) { const c = Math.max(1, Math.round(r.hour * 24)); Object.assign(r, { hour: c / 24, mem: true, counts: c }); }
     rows.push(r);
   }
   const memRows = rows.filter((r) => r.mem), memLast = { at: now - 3 * 36e5, hours: memRows.length, from: memRows[0].t - 36e5, to: memRows[memRows.length - 1].t,
     mean: memRows.reduce((a, r) => a + r.hour, 0) / memRows.length, err: "" };
-  const last = { ...rows[rows.length - 1], place: demoRadonPlace };
-  return { state: "conectado", port: "COM13", version: "RadonScanRe2.02", err: "", place: demoRadonPlace, last, readAt: now - 4 * 6e4, first: rows[0].t, rows,
-    places: [{ place: "sala", hours: 120, pciL: 0.61, gmcCpm: 41.8, gmcMin: 7200 }, { place: "quarto", hours: 48, pciL: 0.39, gmcCpm: 36.2, gmcMin: 2880 }], seen: true, gaps: [], memLast };
+  const stretches = segs.filter((s) => s.a < now).map((s) => ({ from: s.a, to: Math.min(s.b, now), place: s.p, now: s.b > now }));
+  const hours = {}, sum = {};
+  for (const g of stretches) { const h = (g.to - g.from) / 36e5; hours[g.place] = (hours[g.place] || 0) + h; }
+  rows.forEach((r) => { sum[r.place] = (sum[r.place] || 0) + r.hour; });
+  const cnt = (p) => rows.filter((r) => r.place === p).length;
+  const places = Object.keys(hours).filter((p) => p && cnt(p)).map((p) => ({ place: p, hours: hours[p], pciL: sum[p] / cnt(p), gmcCpm: p === "sala" ? 41.8 : 36.2, gmcMin: Math.round(hours[p] * 60) }));
+  const rooms = demoRn.rooms.map((r) => ({ ...r, default: ["sala", "quarto", "outro"].includes(r.id), hours: hours[r.id] || 0 }));
+  const cur = stretches[stretches.length - 1];
+  // buraco das 9 h da memória: "Voltou depois de 9 h sem leitura"
+  const back = demoRn.backAck >= memRows[memRows.length - 1].t ? null : { from: memRows[0].t - 36e5, to: memRows[memRows.length - 1].t, place: at(memRows[memRows.length - 1].t) };
+  const last = { ...rows[rows.length - 1], place: demoRn.place };
+  return { state: "conectado", port: "COM13", version: "RadonScanRe2.02", err: "", place: demoRn.place, last, readAt: now - 4 * 6e4, first: rows[0].t, rows,
+    places, seen: true, gaps: [], memLast, rooms, stretches, since: cur && cur.place === demoRn.place ? cur.from : 0, back, ...(extra || {}) };
 }
 
 function makeDemoApi(opts) {
@@ -803,7 +836,35 @@ const demoRc = () => {
     GetRadiacode: async () => demoRc(),
     // GQ RadonScan (2.105.0): 7 dias de exemplo, 5 na sala e 2 no quarto
     GetRadonScan: async () => demoRadon(),
-    SetRadonPlace: async (p) => { demoRadonPlace = p; return demoRadon(); },
+    SetRadonPlace: async (p) => { demoRadonPlace(p, Date.now()); return demoRadon(); },
+    SetRadonPlaceSince: async (p, since) => {
+      const prev = demoRn.place, id = since ? demoRnSnap(prev) : "";
+      demoRadonPlace(p, since || Date.now());
+      return demoRadon(id ? { undoId: id } : null);
+    },
+    EditRadonStretch: async (from0, to0, p, a, b) => {
+      if (b <= a) throw new Error("o fim precisa ser depois do começo");
+      const segs = demoRn.segs, i = segs.findIndex((s) => Math.abs(s.a - from0) < 6e4), id = demoRnSnap(demoRn.place);
+      const cur = segs[i], live = cur && cur.b > Date.now();
+      const prev = segs[i - 1], next = segs[i + 1];
+      demoRnSet(p, a, live ? cur.b : b);
+      if (a > from0) demoRnSet(prev ? prev.p : "", from0, a);
+      if (!live && b < to0) demoRnSet(next ? next.p : "", b, to0);
+      if (live) demoRn.place = p;
+      return demoRadon({ undoId: id });
+    },
+    UndoRadonEdit: async (id) => { const u = demoRn.undo[id]; if (u) { demoRn.segs = JSON.parse(u.segs); demoRn.place = u.place; delete demoRn.undo[id]; } return demoRadon(); },
+    FixRadonGap: async (p, from, to) => { const id = demoRnSnap(demoRn.place); demoRnSet(p, from, to); demoRn.backAck = Math.max(demoRn.backAck, to); return demoRadon({ undoId: id }); },
+    AnswerRadonBack: async (to) => { demoRn.backAck = Math.max(demoRn.backAck, to); return demoRadon(); },
+    AddRadonRoom: async (name) => {
+      name = String(name || "").trim().replace(/\s+/g, " ");
+      if (!name) throw new Error("escreva um nome para o cômodo");
+      const n = demoRn.rooms.filter((r) => /^c\d+$/.test(r.id)).length + 1;
+      demoRn.rooms.push({ id: "c" + n, name });
+      return demoRadon({ newRoom: "c" + n });
+    },
+    RenameRadonRoom: async (id, name) => { const r = demoRn.rooms.find((x) => x.id === id); if (r) r.name = String(name || "").trim(); return demoRadon(); },
+    DeleteRadonRoom: async (id) => { demoRn.rooms = demoRn.rooms.filter((r) => r.id !== id || ["sala", "quarto", "outro"].includes(id)); return demoRadon(); },
     DownloadRadonMemory: async () => demoRadon(),
     SetRadiacode: async (on, ble) => {
       const nb = (ble || "").toUpperCase(), changed = nb && nb !== demoRcCfg.ble;
