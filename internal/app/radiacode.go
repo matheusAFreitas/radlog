@@ -332,6 +332,10 @@ func (a *App) SetRadiacode(on bool, ble string) RcState {
 	}
 	a.rcWake()
 	a.emitRc()
+	if a.mobile && was != on {
+		// o outro aparelho vai precisar do que este gravou (rcsyncsoon.go)
+		a.rcSyncSoon()
+	}
 	return a.GetRadiacode()
 }
 
@@ -521,6 +525,14 @@ func (a *App) rcRun(dev *radiacode.Device) {
 		if !a.mobile { // no celular fica aberto (ver rcSpecRotate)
 			a.rcSpecClose()
 		}
+		a.mu.Lock()
+		off := a.settings.RcOff
+		a.mu.Unlock()
+		if a.mobile && off {
+			// soltou o RC102: a última linha pode ter entrado depois do
+			// rcSyncSoon do SetRadiacode
+			defer a.rcSyncSoon()
+		}
 		a.rc.mu.Lock()
 		a.rc.dev = nil
 		a.rcDoseSaveLiveLocked(time.Now())
@@ -531,6 +543,9 @@ func (a *App) rcRun(dev *radiacode.Device) {
 		a.rc.mu.Unlock()
 		if wasOn {
 			a.plannedDisconnected(devRC, time.Now())
+			if !a.mobile {
+				a.cloudKick() // o celular pode estar pegando o RC102 (rcsyncsoon.go)
+			}
 		}
 		a.emitRc()
 	}()
