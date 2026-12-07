@@ -36,7 +36,10 @@ const (
 	// rcRetryBLEMobile: o primeiro intervalo no celular (15 s, 30 s, 1 min)
 	rcRetryBLEMobile = 15 * time.Second
 	// rcAfterDrop: no celular, a primeira tentativa depois de uma queda
-	rcAfterDrop  = 6 * time.Second
+	rcAfterDrop = 6 * time.Second
+	// rcSameErrLog: no celular, quantas tentativas seguidas com o mesmo
+	// motivo vão para o registro
+	rcSameErrLog = 3
 	rcDirName    = "radiacode"
 	rcHeader     = "hora,cps,usvh,n"
 	rcCompareMax = 24 * 60
@@ -404,6 +407,7 @@ func (a *App) rcLoop() {
 		return rcRetryBLE << min(bleFails, 5)
 	}
 	lastErr := ""
+	sameErr := 0 // tentativas seguidas com o mesmo motivo
 	wait := func(d time.Duration) {
 		select {
 		case <-wake:
@@ -437,9 +441,15 @@ func (a *App) rcLoop() {
 				a.rcSet(func(s *RcState) { s.State, s.Err = "procurando", "" })
 			} else {
 				msg := err.Error()
-				if msg != lastErr || a.mobile {
-					// no registro: por que não conectou (no celular, cada
-					// tentativa; no PC, só quando o motivo muda)
+				if msg != lastErr {
+					sameErr = 0
+				}
+				sameErr++
+				if sameErr == 1 || (a.mobile && sameErr <= rcSameErrLog) {
+					// no registro: por que não conectou (no celular, as
+					// primeiras tentativas com o mesmo motivo; depois fica
+					// quieto até o motivo mudar: com o Bluetooth do celular
+					// desligado eram ~60 linhas por hora, 02/12)
 					a.logf("RC102: não conectou (%s); próxima tentativa pelo Bluetooth em %s", msg, bleGap())
 				}
 				lastErr = msg
@@ -460,7 +470,7 @@ func (a *App) rcLoop() {
 			wait(rcRetryUSB)
 			continue
 		}
-		lastErr = ""
+		lastErr, sameErr = "", 0
 		began := time.Now()
 		a.rcRun(dev)
 		if viaBLE && a.mobile {
