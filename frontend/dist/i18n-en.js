@@ -5173,7 +5173,26 @@ const I18N_EN = {
 "o fim precisa ser depois do começo": "the end has to be after the start",
 "os cômodos padrão não se apagam": "the default rooms can't be deleted",
 "O cômodo de agora continua": "The current room stays",
-"As horas sem leitura ficaram": "The hours without readings are now"
+"As horas sem leitura ficaram": "The hours without readings are now",
+"muitas buscas (erro 429)": "too many requests (error 429)",
+"o serviço de clima pediu pra esperar: muitas buscas em pouco tempo (erro 429)": "the weather service asked to wait: too many requests in a short time (error 429)",
+"sem internet (DNS)": "no internet (DNS)",
+"não achei o endereço do serviço de clima (DNS): o PC está sem internet ou o DNS da rede não respondeu": "couldn't find the weather service's address (DNS): the PC has no internet or the network's DNS didn't answer",
+"certificado não confere": "certificate doesn't match",
+"o certificado do serviço de clima não confere: um antivírus, proxy ou a data do PC errada podem estar no meio": "the weather service's certificate doesn't match: an antivirus, a proxy or a wrong PC date may be in the way",
+"conexão recusada": "connection refused",
+"a conexão com o serviço de clima foi recusada (firewall ou rede bloqueando?)": "the connection to the weather service was refused (firewall or network blocking?)",
+"conexão caiu": "connection dropped",
+"a conexão com o serviço de clima caiu no meio": "the connection to the weather service dropped midway",
+"o PC não tem caminho até o serviço de clima (rede desligada?)": "the PC has no route to the weather service (network off?)",
+"erro de rede": "network error",
+"não consegui falar com o serviço de clima": "couldn't reach the weather service",
+"resposta estranha": "odd answer",
+"a resposta do serviço de clima veio incompleta ou num formato que o app não entende": "the weather service's answer came incomplete or in a format the app doesn't understand",
+"o serviço de clima respondeu, mas sem nenhuma hora de chuva": "the weather service answered, but without any hour of rain",
+"Clima: voltou a buscar a chuva.": "Weather: fetching the rain again.",
+"O motivo também fica em Eventos.": "The reason is also in Events.",
+"resposta vazia": "empty answer"
 },
 "patterns": [
 [
@@ -7681,6 +7700,16 @@ const I18N_EN = {
 ]
 ],
 [
+"Clima: não consegui buscar a chuva: ",
+"^Clima: não consegui buscar a chuva: ((?:(?! · ).)+?)\\. Detalhe técnico: ((?:(?! · ).)+?)\\. Tenta de novo às ((?:(?! · ).)+?)\\.$",
+"Weather: couldn't fetch the rain: ${1}. Technical detail: ${2}. Tries again at ${3}.",
+[
+"Clima: não consegui buscar a chuva: ",
+". Detalhe técnico: ",
+". Tenta de novo às "
+]
+],
+[
 "A diferença vale ",
 "^A diferença vale ((?:(?! · ).)+?) vezes a incerteza \\(((?:(?! · ).)+?)σ\\): é real, não variação da contagem\\.$",
 "The difference is ${1} times the uncertainty (${2}σ): it's real, not count variation.",
@@ -7829,6 +7858,14 @@ const I18N_EN = {
 " KB enviados, ",
 " KB recebidos, ",
 " pedidos"
+]
+],
+[
+"o serviço de clima (Open-Meteo) está com problema do lado dele (erro ",
+"^o serviço de clima \\(Open\\-Meteo\\) está com problema do lado dele \\(erro ((?:(?! · ).)+?)\\)$",
+"the weather service (Open-Meteo) has a problem on its side (error ${1})",
+[
+"o serviço de clima (Open-Meteo) está com problema do lado dele (erro "
 ]
 ],
 [
@@ -9287,6 +9324,15 @@ const I18N_EN = {
 [
 "Escala de energia do RadiaCode ",
 "% baixa: corrigida na conta"
+]
+],
+[
+"Clima: não consegui buscar a chuva: ",
+"^Clima: não consegui buscar a chuva: ((?:(?! · ).)+?)\\. Tenta de novo às ((?:(?! · ).)+?)\\.$",
+"Weather: couldn't fetch the rain: ${1}. Tries again at ${2}.",
+[
+"Clima: não consegui buscar a chuva: ",
+". Tenta de novo às "
 ]
 ],
 [
@@ -11257,6 +11303,14 @@ const I18N_EN = {
 ]
 ],
 [
+"o serviço de clima recusou o pedido (erro ",
+"^o serviço de clima recusou o pedido \\(erro ((?:(?! · ).)+?)\\)$",
+"the weather service refused the request (error ${1})",
+[
+"o serviço de clima recusou o pedido (erro "
+]
+],
+[
 "Antes da chuva: ",
 "^Antes da chuva: ((?:(?! · ).)+?) CPM · últimos 15 min: ((?:(?! · ).)+?) \\(((?:(?! · ).)+?)\\)$",
 "Before the rain: ${1} CPM · last 15 min: ${2} (${3})",
@@ -12668,6 +12722,14 @@ const I18N_EN = {
 ]
 ],
 [
+"o serviço de clima não respondeu em ",
+"^o serviço de clima não respondeu em ((?:(?! · ).)+?) s$",
+"the weather service didn't answer within ${1} s",
+[
+"o serviço de clima não respondeu em "
+]
+],
+[
 "Histórico: ",
 "^Histórico: ((?:(?! · ).)+?) registros, ((?:(?! · ).)+?) minutos novos$",
 "History: ${1} records, ${2} new minutes",
@@ -13060,6 +13122,14 @@ const I18N_EN = {
 ]
 ],
 [
+"",
+"^((?:(?! · ).)+?) · O motivo também fica em Eventos\\.$",
+"${1} · The reason is also in Events.",
+[
+" · O motivo também fica em Eventos."
+]
+],
+[
 "(travado: valor ",
 "^\\(travado: valor ((?:(?! · ).)+?) não reconhecido\\)$",
 "(locked: value ${1} not recognized)",
@@ -13334,6 +13404,14 @@ const I18N_EN = {
 "radonscan: correction ${1} not undone: ${2}",
 [
 "radonscan: não desfiz a correção "
+]
+],
+[
+"Modelo: última tentativa falhou: ",
+"^Modelo: última tentativa falhou: ((?:(?! · ).)+?)\\.$",
+"Model: last attempt failed: ${1}.",
+[
+"Modelo: última tentativa falhou: "
 ]
 ],
 [
@@ -15371,6 +15449,14 @@ const I18N_EN = {
 ]
 ],
 [
+"serviço fora do ar (erro ",
+"^serviço fora do ar \\(erro ((?:(?! · ).)+?)\\)$",
+"service down (error ${1})",
+[
+"serviço fora do ar (erro "
+]
+],
+[
 "Contador conectado (",
 "^Contador conectado \\(((?:(?! · ).)+?) em ((?:(?! · ).)+?)\\)$",
 "Counter connected (${1} on ${2})",
@@ -16429,6 +16515,14 @@ const I18N_EN = {
 "(${1}) now count as",
 [
 ") passam a contar como"
+]
+],
+[
+"pedido recusado (erro ",
+"^pedido recusado \\(erro ((?:(?! · ).)+?)\\)$",
+"request refused (error ${1})",
+[
+"pedido recusado (erro "
 ]
 ],
 [
@@ -18446,6 +18540,15 @@ const I18N_EN = {
 [
 "RadiaCode · ",
 "% medido"
+]
+],
+[
+"clima: falhou (",
+"^clima: falhou \\(((?:(?! · ).)+?)\\): ((?:(?! · ).)+?)$",
+"weather: failed (${1}): ${2}",
+[
+"clima: falhou (",
+"): "
 ]
 ],
 [

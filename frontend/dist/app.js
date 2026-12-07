@@ -1626,9 +1626,12 @@ function renderRainStatus() {
     cls = "busy";
     title = "Buscando a chuva por hora no Open-Meteo.";
   } else if (st.error) {
-    text = `chuva: sem acesso ao serviço de clima${st.next ? " · tenta de novo às " + hhmm(st.next) : ""}`;
+    // 2.107.4: o motivo curto na barra; o longo na dica e nos Eventos
+    text = (st.short ? `chuva: ${st.short}` : "chuva: sem acesso ao serviço de clima") + (st.next ? " · tenta de novo às " + hhmm(st.next) : "");
     cls = "err";
-    title = st.error;
+    // em português: o i18n.js traduz a dica uma vez só (com o tr() aqui ela
+    // passava duas vezes e "the PC has no internet" virava "has on the internet")
+    title = `${st.error} · O motivo também fica em Eventos.`;
   } else if (st.radarFetched && st.radarCovered !== false) {
     const now = st.radarNow;
     const fresh = now && Date.now() - now.time < 40 * 60e3;
@@ -1650,7 +1653,10 @@ function renderRainStatus() {
   btn.title = title;
   const set = $("rainStatusSet");
   const radarLine = !st.enabled ? "" : st.radarCovered === false ? " Radar: sem cobertura no seu local." : st.radarFetched ? ` Radar: lido às ${hhmm(st.radarFetched)}, a cada 10 min.` : st.radarError ? " Radar: " + st.radarError : "";
-  set.textContent = st.enabled ? (st.busy ? "Buscando agora…" : st.error ? "Modelo: última tentativa falhou: " + st.error : st.fetched ? `Modelo: última busca às ${hhmm(st.fetched)}.` : "Ainda não buscou.") + radarLine : "Desligada: o app não consulta o serviço de clima.";
+  const model = st.enabled ? (st.busy ? "Buscando agora…" : st.error ? `Modelo: última tentativa falhou: ${st.error}.` : st.fetched ? `Modelo: última busca às ${hhmm(st.fetched)}.` : "Ainda não buscou.") : "Desligada: o app não consulta o serviço de clima.";
+  // cada frase no seu nó de texto: num nó só, o molde "Modelo: última busca às
+  // {0}." engolia a frase do radar e o inglês saía "Radar: lido at…"
+  set.replaceChildren(...[model, radarLine.trim()].filter(Boolean).flatMap((t, i) => (i ? [" ", t] : [t])));
   set.className = "small " + (st.error ? "rs-err" : "muted");
 }
 

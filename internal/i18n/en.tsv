@@ -6834,3 +6834,32 @@ O cômodo de agora continua	The current room stays
 As horas sem leitura ficaram	The hours without readings are now
 radonscan: buraco {0}–{1} no cômodo {2} (correção {3})	radonscan: gap {0}–{1} in room {2} (correction {3})
 radonscan: não gravei a correção do buraco: {0}	radonscan: couldn't save the gap correction: {0}
+muitas buscas (erro 429)	too many requests (error 429)
+o serviço de clima pediu pra esperar: muitas buscas em pouco tempo (erro 429)	the weather service asked to wait: too many requests in a short time (error 429)
+serviço fora do ar (erro {0})	service down (error {0})
+o serviço de clima (Open-Meteo) está com problema do lado dele (erro {0})	the weather service (Open-Meteo) has a problem on its side (error {0})
+pedido recusado (erro {0})	request refused (error {0})
+o serviço de clima recusou o pedido (erro {0})	the weather service refused the request (error {0})
+sem internet (DNS)	no internet (DNS)
+não achei o endereço do serviço de clima (DNS): o PC está sem internet ou o DNS da rede não respondeu	couldn't find the weather service's address (DNS): the PC has no internet or the network's DNS didn't answer
+certificado não confere	certificate doesn't match
+o certificado do serviço de clima não confere: um antivírus, proxy ou a data do PC errada podem estar no meio	the weather service's certificate doesn't match: an antivirus, a proxy or a wrong PC date may be in the way
+o serviço de clima não respondeu em {0} s	the weather service didn't answer within {0} s
+conexão recusada	connection refused
+a conexão com o serviço de clima foi recusada (firewall ou rede bloqueando?)	the connection to the weather service was refused (firewall or network blocking?)
+conexão caiu	connection dropped
+a conexão com o serviço de clima caiu no meio	the connection to the weather service dropped midway
+o PC não tem caminho até o serviço de clima (rede desligada?)	the PC has no route to the weather service (network off?)
+erro de rede	network error
+não consegui falar com o serviço de clima	couldn't reach the weather service
+resposta estranha	odd answer
+a resposta do serviço de clima veio incompleta ou num formato que o app não entende	the weather service's answer came incomplete or in a format the app doesn't understand
+o serviço de clima respondeu, mas sem nenhuma hora de chuva	the weather service answered, but without any hour of rain
+Clima: não consegui buscar a chuva: {0}. Detalhe técnico: {1}. Tenta de novo às {2}.	Weather: couldn't fetch the rain: {0}. Technical detail: {1}. Tries again at {2}.
+Clima: não consegui buscar a chuva: {0}. Tenta de novo às {1}.	Weather: couldn't fetch the rain: {0}. Tries again at {1}.
+Clima: voltou a buscar a chuva.	Weather: fetching the rain again.
+clima: falhou ({0}): {1}	weather: failed ({0}): {1}
+O motivo também fica em Eventos.	The reason is also in Events.
+resposta vazia	empty answer
+Modelo: última tentativa falhou: {0}.	Model: last attempt failed: {0}.
+{0} · O motivo também fica em Eventos.	{0} · The reason is also in Events.
