@@ -35,6 +35,8 @@ const (
 	rcSgBins    = 256     // faixas de energia no espectrograma
 	rcSgMaxRows = 2000    // limite de linhas por pedido
 	rcSgMaxSpan = 31 * 24 // horas
+	// rcSpecRotate: um arquivo do espectrograma fica aberto no máximo isso
+	rcSpecRotate = 3 * time.Hour
 )
 
 type rcSpecLog struct {
@@ -45,6 +47,7 @@ type rcSpecLog struct {
 	last   *rcSpecSnap
 	loaded bool
 	at     time.Time // última leitura (só a goroutine do rcRun mexe)
+	opened time.Time // quando o arquivo de agora abriu
 }
 
 // rcSpecSnap é uma leitura do espectro atual do aparelho.
@@ -108,13 +111,20 @@ func (a *App) rcSpecAdd(serial string, now time.Time, s radiacode.Spectrum) {
 		return
 	}
 	day := now.Format("2006-01-02")
+	// no celular o arquivo não fecha quando o Bluetooth cai (são dezenas de
+	// quedas por dia e cada arquivo fechado faz o pacote do dia subir de
+	// novo na nuvem): troca de arquivo a cada rcSpecRotate, para o PC ver o
+	// espectrograma do dia sem esperar o dia virar
+	if l.gz != nil && now.Sub(l.opened) >= rcSpecRotate {
+		l.closeLocked()
+	}
 	if l.day != day || l.gz == nil {
 		l.closeLocked()
 		f, err := os.OpenFile(a.rcSpecPath(day+"-"+now.Format("150405")+".jsonl.gz"), os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o644)
 		if err != nil {
 			return
 		}
-		l.f, l.gz, l.day = f, gzip.NewWriter(f), day
+		l.f, l.gz, l.day, l.opened = f, gzip.NewWriter(f), day, now
 	}
 	b, _ := json.Marshal(row)
 	l.gz.Write(append(b, '\n'))
@@ -247,6 +257,29 @@ func (a *App) GetRcSpectrogram(fromMs, toMs int64, rowSec int, eMax float64) (Rc
 		}
 	}
 	sort.Slice(rows, func(i, j int) bool { return rows[i].T < rows[j].T })
+	// PC e celular gravando o mesmo RC102. A sobra de uma linha de buraco
+	// que começa antes da janela vai para o maior trecho dela sem linha por
+	// minuto: as linhas por minuto de antes da janela (até 1 dia) também
+	// contam para achar esse trecho; rcSgFill corta o que fica fora.
+	rows = rcSpecDedupRowsBefore(rows, func(fine func(r rcSpecRow)) {
+		lo := fromMs
+		for _, r := range rows {
+			if rcSpecIsGap(r) {
+				lo = min(lo, r.T-int64(r.S*1000))
+			}
+		}
+		lo = max(lo, fromMs-24*3600e3)
+		for i, name := range names {
+			if lo == fromMs || days[i].UnixMilli() > fromMs || days[i].AddDate(0, 0, 1).UnixMilli() < lo {
+				continue
+			}
+			for _, r := range a.rcSpecRead(name) {
+				if !rcSpecIsGap(r) && r.T > lo && r.T <= fromMs {
+					fine(r)
+				}
+			}
+		}
+	})
 	out.First = a.rcSpecFirstRow(names, days)
 	rcSgFill(&out, rows)
 	return out, nil

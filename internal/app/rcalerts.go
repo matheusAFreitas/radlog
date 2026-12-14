@@ -151,6 +151,7 @@ func (a *App) rcAlertStep(now time.Time, usv float64) {
 	}
 	if alarmEnded || dangEnded {
 		a.alarmEnded()
+		a.rcAlarmSyncLater()
 	}
 }
 
@@ -171,8 +172,12 @@ func (a *App) rcAlertLevelLocked() string {
 // rcAlertsOff fecha os alertas do Radiacode (desconectou).
 func (a *App) rcAlertsOff() {
 	a.mu.Lock()
+	wasAlarm := a.rcAlert.alarmOn || a.rcAlert.dangOn
 	a.rcAlert.attnOn, a.rcAlert.alarmOn, a.rcAlert.dangOn = false, false, false
 	a.mu.Unlock()
+	if wasAlarm {
+		a.rcAlarmSyncLater()
+	}
 	reason := endRcDisconnected
 	if a.closing.Load() {
 		reason = endAppClosed

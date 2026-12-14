@@ -2,6 +2,8 @@ package app
 
 import (
 	"bytes"
+	"compress/gzip"
+	"encoding/json"
 	"math"
 	"os"
 	"path/filepath"
@@ -117,5 +119,69 @@ func TestRcSpectrogram(t *testing.T) {
 	}
 	if _, err := os.Stat(b.rcSpecPath(rcSpecLast)); err == nil {
 		t.Fatalf("ultimo.json não vai no backup")
+	}
+}
+
+// O arquivo do espectrograma troca depois de rcSpecRotate, não a cada
+// leitura (no celular ele não fecha quando o Bluetooth cai).
+func TestRcSpecRotate(t *testing.T) {
+	a, _ := testApp(t)
+	t0 := time.Date(2026, 11, 19, 6, 0, 0, 0, time.Local)
+	sp := func(n uint32, sec float64) radiacode.Spectrum {
+		return radiacode.Spectrum{Duration: time.Duration(sec) * time.Second, A1: 3, Counts: []uint32{n, n, n, n}}
+	}
+	for i, at := range []time.Duration{0, time.Minute, 2 * time.Minute, rcSpecRotate + 3*time.Minute, rcSpecRotate + 4*time.Minute} {
+		a.rcSpecAdd("RC-1", t0.Add(at), sp(uint32(10*(i+1)), float64(60*(i+1))))
+	}
+	a.rcSpecClose()
+	names, _ := a.rcSpecFiles()
+	if len(names) != 2 {
+		t.Fatalf("arquivos: %v", names)
+	}
+}
+
+// A janela começa no meio da linha de buraco do PC (60–120: celular até 100,
+// ninguém de 100 a 120): o trecho de ninguém aparece na janela, com a taxa
+// certa, e não sai para antes dela.
+func TestRcSpectrogramGapBeforeWindow(t *testing.T) {
+	a := newTestApp(t)
+	base := time.Date(2026, 12, 10, 8, 0, 0, 0, time.Local)
+	at := func(m int64) int64 { return base.UnixMilli() + m*60*1000 }
+	row := func(endMin int64, sec float64) rcSpecRow {
+		c := make([]uint32, 1024)
+		c[100] = uint32(10 * sec)
+		return rcSpecRow{T: at(endMin), S: sec, A: [3]float64{0, 3, 0}, C: c}
+	}
+	var pc, cel []rcSpecRow
+	for m := int64(1); m <= 60; m++ {
+		pc = append(pc, row(m, 60))
+	}
+	pc = append(pc, row(120, 60*60))
+	for m := int64(61); m <= 100; m++ {
+		cel = append(cel, row(m, 60))
+	}
+	write := func(name string, rows []rcSpecRow) {
+		os.MkdirAll(a.rcSpecPath(""), 0o755)
+		var buf bytes.Buffer
+		gz := gzip.NewWriter(&buf)
+		for _, r := range rows {
+			b, _ := json.Marshal(r)
+			gz.Write(append(b, '\n'))
+		}
+		gz.Close()
+		if err := os.WriteFile(a.rcSpecPath(name), buf.Bytes(), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	write("2026-12-10-080000.jsonl.gz", pc)
+	write("2026-12-10-090000.jsonl.gz", cel)
+	sg, err := a.GetRcSpectrogram(at(90), at(130), 60, 1500)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for k := 0; k < 30; k++ { // 90–120 min
+		if sg.Secs[k] == 0 || math.Abs(sg.CPS[k]-10) > 0.1 || sg.Gap[k] != (k >= 10) {
+			t.Fatalf("minuto %d: %.0f s, %.2f/s, buraco %v (quer 10/s)", 90+k, sg.Secs[k], sg.CPS[k], sg.Gap[k])
+		}
 	}
 }

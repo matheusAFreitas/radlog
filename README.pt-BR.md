@@ -8,19 +8,20 @@
 O RadLog é um app de computador que registra radiação ionizante de dois
 aparelhos: o contador Geiger **GQ GMC-800** e o dosímetro e espectrômetro
 gama **Radiacode 102**. Roda no Windows e no Linux, funciona com um aparelho
-ou com os dois e está em português e em inglês.
+ou com os dois e está em português e em inglês. Desde a 3.0 também tem um
+app de Android para o Radiacode 102, pelo Bluetooth.
 
 Ele lê os aparelhos pela USB (o Radiacode 102 também pelo Bluetooth; dá
 para somar um detector de radônio GQ RadonScan), guarda
 uma leitura por minuto e mostra tudo em µSv/h: leitura ao vivo, gráficos,
 dose, alertas, espectro, clima × radiação, medição de objetos e relatórios em
-PDF. Os dados ficam só no seu computador.
+PDF. Os dados ficam só nos seus aparelhos.
 
 Versão atual: veja as [Releases](../../releases) e o [CHANGELOG](CHANGELOG.md).
-Um app de Android (3.0) está a caminho.
 
-> Até a 1.x se chamava **GMC Monitor**. A 2.0 leva os dados sozinha para a
-> pasta nova na primeira vez que abre.
+> Até a 1.x se chamava **GMC Monitor**. A partir da 3.0 o app não lê mais
+> os dados nem os backups da 1.x: quem ainda usa a 1.x instala antes uma 2.x,
+> que leva os dados para a pasta nova.
 
 ![Tela Agora, com o GQ GMC-800 e o Radiacode 102 lado a lado](docs/prints/pt-agora.png)
 
@@ -45,8 +46,15 @@ Os arquivos prontos ficam em **[Releases](../../releases)**:
 - **Linux**: `RadLog-vX.Y.Z-x86_64.AppImage`, ou o
   `radlog-vX.Y.Z-linux-x86_64.tar.gz` com o binário e o `install.sh`. Precisa
   da WebKitGTK 4.1 (`sudo apt install libwebkit2gtk-4.1-0`).
+- **Android** (10 ou mais novo, 64 bits): `RadLog-vX.Y.Z.apk`, para o
+  Radiacode 102 pelo Bluetooth (o GMC-800 só funciona por cabo, no PC).
+  Baixe no celular e abra: o Android pede para permitir a instalação, e o
+  Play Protect pode avisar que não conhece o app ("Instalar mesmo assim").
+  O celular não procura versão nova sozinho: para atualizar, instale o APK
+  novo por cima (os dados ficam). Para ver no PC o que o celular gravou,
+  ligue a nuvem nos dois.
 
-O app procura versão nova ao abrir e uma vez por dia. Antes de instalar, ele
+No PC, o app procura versão nova ao abrir e uma vez por dia. Antes de instalar, ele
 confere o SHA-256 do arquivo baixado e a **assinatura Ed25519** da lista de
 somas (`SHA256SUMS.txt.sig`): sem assinatura válida, a versão é recusada.
 Também dá para trocar à mão: abra a versão nova com a antiga aberta, e a
@@ -186,6 +194,10 @@ dados" abre a pasta. O que tem lá:
 - `chuva*.json`: chuva e pressão (se o Clima estiver ligado);
 - `config.json`: configurações; `log.txt` e `diagnostico.txt`: log técnico;
 
+No celular, os dados ficam na pasta privada do app, que outros apps não
+leem, e chegam ao PC pela nuvem. O backup do próprio Android fica desligado
+para o RadLog.
+
 O **backup** (.zip) junta só o que falta ao importar e serve para levar os
 dados de um PC para outro, Windows ou Linux. Ele também leva as
 configurações que valem em qualquer PC (alarme, níveis, som, bandeja,
@@ -214,6 +226,10 @@ Para juntar os dados de mais de um PC (ou do celular), use a **nuvem**
 próprios dados para uma pasta do RadLog no seu Drive, cifrados com o código
 de recuperação. A sincronização pela rede local saiu na 2.85.0.
 
+No celular, só a nuvem usa a internet (quando ligada): lá não há busca de
+atualização, clima nem radar. Em Ajustes dá para deixar a nuvem só no Wi-Fi
+ou de hora em hora na rede móvel.
+
 ## Compilar
 
 Precisa do [Go](https://go.dev/dl/) 1.26 ou mais novo (o CI usa o 1.27). Não precisa do Wails
@@ -238,11 +254,17 @@ Para ler os aparelhos sem root no Linux, o usuário precisa estar no grupo
 A interface também abre direto no navegador (`frontend/dist/index.html`) em
 **modo demonstração**, com dados falsos dos dois aparelhos.
 
+O app de Android (`android/`, com o motor em Go de `mobile/`) é montado pela
+ação `.github/actions/android-apk`: o gomobile faz a `.aar` do motor e o
+Gradle monta o APK. A tela dele também abre no navegador
+(`android/app/src/main/assets/www/index.html?cena=agora`), com dados falsos.
+
 ### Releases
 
 O GitHub Actions (`.github/workflows/release.yml`) compila o `.exe`, o
-AppImage e o `.tar.gz` quando a versão de `internal/app/version.go` muda no
-`main`, assina o `SHA256SUMS.txt` e publica com o trecho da versão no
+AppImage, o `.tar.gz` e o `.apk` (assinado com a chave do app de Android)
+quando a versão de `internal/app/version.go` muda no `main`, assina o
+`SHA256SUMS.txt` (com os quatro) e publica com o trecho da versão no
 CHANGELOG. Quando o segredo `NOTION_TOKEN` existe, um passo a mais registra
 a versão no quadro do projeto no Notion.
 

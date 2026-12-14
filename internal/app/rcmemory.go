@@ -40,6 +40,7 @@ const (
 	rcMemSrc    = "memoria"
 	rcMemStep   = 96 * time.Second    // um ponto da taxa na memória do aparelho
 	rcMemMaxAge = 60 * 24 * time.Hour // mais velho que isso é hora errada (a memória guarda ~42 dias)
+	rcMemLogMin = 2                   // minutos preenchidos para ir ao registro
 )
 
 // rcMemTally soma o que veio da memória nesta conexão (o atraso chega em
@@ -173,7 +174,10 @@ func (a *App) rcMemFlush() {
 	m := a.rc.mem
 	a.rc.mem = rcMemTally{}
 	a.rc.mu.Unlock()
-	if m.recs == 0 {
+	// só quando preencheu minutos de verdade: o aparelho manda o ponto de
+	// 96 s marcado como antigo também com o app conectado, e cada queda
+	// curta preenche 0 ou 1 minuto (~110 linhas por dia sem dizer nada, 03/12)
+	if m.mins < rcMemLogMin {
 		return
 	}
 	f := func(t time.Time) string { return t.Format("02/01 15:04") }
