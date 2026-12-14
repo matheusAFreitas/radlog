@@ -150,3 +150,15 @@ func TestMobileMethodsCoverUI(t *testing.T) {
 		}
 	}
 }
+
+// Os erros das chamadas vão no idioma da tela (o motor escreve em português).
+func TestAnswerErrLang(t *testing.T) {
+	mu.Lock()
+	old := trErr
+	trErr = func(s string) string { return "en: " + s }
+	mu.Unlock()
+	defer func() { mu.Lock(); trErr = old; mu.Unlock() }()
+	if r := got(t, answer(nil, errors.New("não deu"))); r.E != "en: não deu" {
+		t.Fatalf("erro: %q", r.E)
+	}
+}

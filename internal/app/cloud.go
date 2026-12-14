@@ -454,9 +454,13 @@ func (a *App) cloudInfoLocked() CloudInfo {
 // GetCloud devolve o estado da nuvem.
 func (a *App) GetCloud() CloudInfo {
 	a.cloud.mu.Lock()
-	defer a.cloud.mu.Unlock()
 	a.cloudLoadLocked()
-	return a.cloudInfoLocked()
+	info := a.cloudInfoLocked()
+	a.cloud.mu.Unlock()
+	if a.mobile && info.Err != "" {
+		info.Err = a.T(info.Err) // o celular mostra como vem
+	}
+	return info
 }
 
 func (a *App) emitCloud() { a.emit("cloud", a.GetCloud()) }

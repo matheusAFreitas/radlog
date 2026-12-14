@@ -190,6 +190,12 @@ func (a *App) GetRadiacode() RcState {
 	if alarmCPM <= 0 {
 		alarmCPM = levels.WarningCPM
 	}
+	// no celular o motivo de não conectar vai pronto para a tela e para a
+	// notificação (lá não há o tradutor da tela do PC)
+	tr := func(s string) string { return s }
+	if a.mobile {
+		tr = a.T
+	}
 	devToday, devOK := a.rcTodayDevice(time.Now())
 	a.rc.mu.Lock()
 	defer a.rc.mu.Unlock()
@@ -218,6 +224,7 @@ func (a *App) GetRadiacode() RcState {
 		l := a.rc.today.last
 		st.LastT, st.LastUSv, st.LastCPS = l.T.UnixMilli(), l.USvh, l.CPS
 	}
+	st.Err = tr(st.Err)
 	return st
 }
 

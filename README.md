@@ -8,17 +8,21 @@
 RadLog is a desktop app that logs ionizing radiation from two devices: the
 **GQ GMC-800** Geiger counter and the **Radiacode 102** dosimeter and gamma
 spectrometer. It runs on Windows and Linux, works with one device or both,
-and is available in English and Brazilian Portuguese.
+and is available in English and Brazilian Portuguese. Since 3.0 there is
+also an Android app for the Radiacode 102, over Bluetooth.
 
 It reads the devices over USB (the Radiacode 102 also over Bluetooth; a GQ
 RadonScan radon detector can be added too), keeps
 one reading per minute and shows everything in µSv/h: live readings, charts,
 dose, alerts, spectra, weather × radiation, object measurements and PDF
-reports. All data stays on your computer.
+reports. All data stays on your own devices.
 
 Current version: see [Releases](../../releases) and the
-[changelog](CHANGELOG.md) (in Portuguese, and also in English from 2.70.1 on). An Android app (3.0) is in the
-works.
+[changelog](CHANGELOG.md) (in Portuguese, and also in English from 2.70.1 on).
+
+> Up to 1.x it was called **GMC Monitor**. From 3.0 on the app no longer
+> reads 1.x data or backups: anyone still on 1.x installs a 2.x first, which
+> moves the data to the new folder.
 
 ![The Now screen, with the GQ GMC-800 and the Radiacode 102 side by side](docs/prints/en-agora.png)
 
@@ -43,8 +47,15 @@ Ready-to-run files are on the **[Releases](../../releases)** page:
 - **Linux**: `RadLog-vX.Y.Z-x86_64.AppImage`, or
   `radlog-vX.Y.Z-linux-x86_64.tar.gz` with the binary and `install.sh`.
   Requires WebKitGTK 4.1 (`sudo apt install libwebkit2gtk-4.1-0`).
+- **Android** (10 or newer, 64-bit): `RadLog-vX.Y.Z.apk`, for the Radiacode
+  102 over Bluetooth (the GMC-800 only works over a cable, on the PC).
+  Download it on the phone and open it: Android asks to allow the install,
+  and Play Protect may warn that it doesn't know the app ("Install anyway").
+  The phone doesn't look for new versions by itself: to update, install the
+  new APK over it (the data stays). To see on the PC what the phone
+  recorded, turn the cloud on in both.
 
-The app checks for a new version when it opens and once a day. Before
+On the PC, the app checks for a new version when it opens and once a day. Before
 installing, it verifies the SHA-256 of the download and the **Ed25519
 signature** of the checksum list (`SHA256SUMS.txt.sig`); a version without a
 valid signature is refused. You can also update by hand: open the new version
@@ -182,6 +193,10 @@ button opens it. File names are in Portuguese:
 - `chuva*.json`: rain and pressure (when Weather is on);
 - `config.json`: settings; `log.txt` and `diagnostico.txt`: technical log;
 
+On the phone, the data lives in the app's private folder, which other apps
+can't read, and reaches the PC through the cloud. Android's own backup is
+off for RadLog.
+
 A **backup** (.zip) only adds what is missing when imported, so it also moves
 data from one PC to another, Windows or Linux. It also carries the settings
 that make sense on any PC (alarm, levels, sound, tray, language); on import
@@ -208,6 +223,10 @@ To bring together the data of more than one PC (or the phone), use the
 its own data to a RadLog folder in your Drive, encrypted with the recovery
 code. Sync over the local network was removed in 2.85.0.
 
+On the phone, only the cloud uses the internet (when it is on): there is no
+update check, weather or radar there. In Settings you can keep the cloud on
+Wi-Fi only, or hourly on mobile data.
+
 ## Building
 
 Requires [Go](https://go.dev/dl/) 1.26 or newer (the CI uses 1.27). No Wails CLI or Node needed:
@@ -232,12 +251,18 @@ To read the devices without root on Linux, your user must be in the
 The interface also opens straight in a browser (`frontend/dist/index.html`)
 in **demo mode**, with fake data from both devices.
 
+The Android app (`android/`, with the Go engine from `mobile/`) is built by
+the `.github/actions/android-apk` action: gomobile makes the engine's `.aar`
+and Gradle builds the APK. Its screen also opens in a browser
+(`android/app/src/main/assets/www/index.html?cena=agora`), with fake data.
+
 ### Releases
 
 GitHub Actions (`.github/workflows/release.yml`) builds the `.exe`, the
-AppImage and the `.tar.gz` when the version in `internal/app/version.go`
-changes on `main`, signs `SHA256SUMS.txt` and publishes the release with
-that version's changelog entry. When the `NOTION_TOKEN` secret exists, one
+AppImage, the `.tar.gz` and the `.apk` (signed with the Android app key)
+when the version in `internal/app/version.go` changes on `main`, signs
+`SHA256SUMS.txt` (with all four) and publishes the release with that
+version's changelog entry. When the `NOTION_TOKEN` secret exists, one
 more step records the version on the project board in Notion.
 
 ## Tests

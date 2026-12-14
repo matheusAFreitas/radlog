@@ -1,13 +1,13 @@
 # Política de privacidade do RadLog
 
-*Atualizada em 14/11/2026* · [English](PRIVACY.md)
+*Atualizada em DD/MM/2026 (3.0.0)* · [English](PRIVACY.md)
 
-O RadLog é um app de computador gratuito e de código aberto que grava as leituras de medidores pessoais de radiação (GQ GMC-800 e Radiacode 102). Esta página explica o que acontece com os seus dados.
+O RadLog é um app de computador e de Android, gratuito e de código aberto, que grava as leituras de medidores pessoais de radiação (GQ GMC-800 e Radiacode 102). Esta página explica o que acontece com os seus dados.
 
 ## Resumo
 
 - O RadLog **não tem servidor** próprio. Não existe conta com a gente, nem estatísticas de uso, anúncios ou rastreamento.
-- As leituras ficam no seu computador, na pasta de dados do app.
+- As leituras ficam nos seus aparelhos: no computador, na pasta de dados do app; no celular, na pasta privada do app.
 - Se você ligar o backup na nuvem (opcional), o RadLog guarda uma cópia **cifrada** dos seus dados no **seu próprio Google Drive**. Ninguém mais consegue ler, nem quem faz o RadLog, nem o Google.
 
 ## Backup na nuvem (Google Drive), opcional
@@ -22,10 +22,10 @@ O backup na nuvem vem desligado. Quando você liga e entra com o Google:
   - alertas, anotações e medições, com os anexos delas;
   - saídas de casa, com o nome que você deu a cada uma (se esse nome for o de um lugar, ele sobe, cifrado);
   - os históricos de configuração e de calibração dos medidores;
-  - o nome deste aparelho na nuvem, que por padrão é o nome do PC (dá para trocar no app).
-- **O que nunca sobe:** o lugar e as coordenadas das configurações, e os metadados de foto (a localização das fotos jpg, png, webp, heic e avif é tirada antes de subir). Anexos de tipos que podem ter a localização dentro e que o app não sabe limpar (vídeos, fotos TIFF e RAW) ficam só no seu computador: não vão para a nuvem, o backup nem a sincronização pela rede.
+  - o nome deste aparelho na nuvem, que por padrão é o nome do PC ou o modelo do celular (dá para trocar no app).
+- **O que nunca sobe:** o lugar e as coordenadas das configurações, e os metadados de foto (a localização das fotos jpg, png, webp, heic e avif é tirada antes de subir). Anexos de tipos que podem ter a localização dentro e que o app não sabe limpar (vídeos, fotos TIFF e RAW) ficam só no seu computador: não vão para a nuvem nem para o backup.
 - **Por onde passa:** direto do seu computador para o Google Drive, sem passar por servidor nosso.
-- **Credenciais:** o acesso do Google e o código de recuperação ficam só no seu computador. No Windows são protegidos pelo DPAPI; no Linux são cifrados com uma chave guardada no cofre do sistema (GNOME Keyring ou KWallet) e, sem cofre, ficam num arquivo que só o seu usuário lê. No Windows, o código copiado no app não entra no histórico da área de transferência e sai dela depois de 1 minuto.
+- **Credenciais:** o acesso do Google e o código de recuperação ficam só no seu computador. No Windows são protegidos pelo DPAPI; no Linux são cifrados com uma chave guardada no cofre do sistema (GNOME Keyring ou KWallet) e, sem cofre, ficam num arquivo que só o seu usuário lê. No Android ficam na pasta privada do app, que outros apps não leem. No Windows, o código copiado no app não entra no histórico da área de transferência e sai dela depois de 1 minuto.
 - **Para desligar:** "Desconectar do Google" no app apaga o acesso e o código do seu computador. Se ele for o único aparelho da nuvem, o RadLog também sai da lista de apps da sua conta Google. Você também pode revogar o acesso em https://myaccount.google.com/permissions e apagar a pasta RadLog do seu Drive quando quiser.
 
 O uso e a transferência de informações recebidas das APIs do Google pelo RadLog seguem a [Política de Dados do Usuário dos Serviços de API do Google](https://developers.google.com/terms/api-services-user-data-policy), incluindo os requisitos de Uso Limitado. Os dados das APIs do Google servem só para fazer o backup para você. Eles não são vendidos, não são compartilhados com terceiros, não são usados para publicidade e não são usados para treinar modelos de IA.
@@ -36,7 +36,20 @@ O RadLog só usa a internet nestas funções opcionais:
 
 - **Ver se há versão nova:** GitHub (`api.github.com`).
 - **Clima e radar de chuva:** Open-Meteo e RainViewer, com o lugar que você escolhe nas configurações. Esses serviços recebem as coordenadas necessárias para responder.
-- **Sincronização entre os seus PCs na rede local:** conexão direta e cifrada entre os seus próprios computadores.
+
+No celular, só a nuvem usa a internet: lá não há busca de versão nova, clima nem radar.
+
+## App de Android: permissões
+
+O app de Android pede só o que precisa para acompanhar o Radiacode 102:
+
+- **Bluetooth (dispositivos por perto):** achar e conectar o RC102. No Android 10 e 11, o próprio Android exige a permissão de localização para procurar aparelhos Bluetooth; o RadLog não lê a sua localização em nenhuma versão.
+- **Notificações:** a notificação fixa com a leitura e os alarmes.
+- **Rodar em segundo plano** (serviço em primeiro plano, sem otimização de bateria e de volta depois de reiniciar o celular): para o alarme funcionar com a tela apagada.
+- **Tela cheia por cima do bloqueio e vibração:** só para o alarme; o resto do app pede o desbloqueio.
+- **Internet:** só a nuvem, quando você liga.
+
+O backup automático do Android fica desligado para o RadLog: os dados só saem do celular pela nuvem do próprio app, se você ligar.
 
 ## Compartilhamento de dados
 

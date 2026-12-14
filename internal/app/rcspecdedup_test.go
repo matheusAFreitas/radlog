@@ -47,3 +47,56 @@ func TestRcSpecDedup(t *testing.T) {
 		t.Fatalf("sozinha: %+v", got)
 	}
 }
+
+// O celular perdeu o RC102 por 5 min (75–80) enquanto o PC estava sem ele
+// (60–120): a linha de buraco do celular está dentro da do PC e as duas
+// contam 75–80. Ninguém com o RC102 de 100 a 120.
+func TestRcSpecDedupNested(t *testing.T) {
+	min := int64(60 * 1000)
+	row := func(endMin int64, sec float64) rcSpecRow {
+		return rcSpecRow{T: endMin * min, S: sec, C: []uint32{uint32(10 * sec)}}
+	}
+	var rows []rcSpecRow
+	for m := int64(1); m <= 60; m++ { // PC
+		rows = append(rows, row(m, 60))
+	}
+	for m := int64(61); m <= 100; m++ { // celular, menos 76–80
+		if m <= 75 || m > 80 {
+			rows = append(rows, row(m, 60))
+		}
+	}
+	rows = append(rows, row(80, 5*60), row(120, 60*60))
+	var secs, c0 float64
+	for _, r := range rcSpecDedupRows(rows) {
+		secs += r.S
+		c0 += float64(r.C[0])
+	}
+	if secs != 120*60 || c0 != 10*120*60 {
+		t.Fatalf("%.0f s e %.0f contagens (quer 7200 s e 72000)", secs, c0)
+	}
+}
+
+// A ordem das linhas não muda nada (o relatório lê arquivo por arquivo:
+// as de um aparelho e depois as do outro).
+func TestRcSpecDedupOrder(t *testing.T) {
+	min := int64(60 * 1000)
+	row := func(endMin int64, sec float64) rcSpecRow {
+		return rcSpecRow{T: endMin * min, S: sec, C: []uint32{uint32(10 * sec)}}
+	}
+	var rows []rcSpecRow
+	for m := int64(120); m >= 81; m-- {
+		rows = append(rows, row(m, 60))
+	}
+	for m := int64(60); m >= 1; m-- {
+		rows = append(rows, row(m, 60))
+	}
+	rows = append(rows, row(120, 60*60), row(80, 80*60))
+	var secs, c0 float64
+	for _, r := range rcSpecDedupRows(rows) {
+		secs += r.S
+		c0 += float64(r.C[0])
+	}
+	if secs != 120*60 || c0 != 10*120*60 {
+		t.Fatalf("%.0f s e %.0f contagens (quer 7200 s e 72000)", secs, c0)
+	}
+}

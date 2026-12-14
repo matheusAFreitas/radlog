@@ -22,9 +22,10 @@ import (
 // mesmas contagens: fica uma só.
 
 type rcSpecGapRow struct {
-	r   rcSpecRow
-	c   []float64
-	cov [][2]int64 // trechos já cobertos por linhas por minuto
+	r    rcSpecRow
+	c    []float64
+	wall float64    // o tempo de relógio que a linha cobria antes dos descontos
+	cov  [][2]int64 // trechos já cobertos por linhas por minuto
 }
 
 type rcSpecDedup struct{ gaps []*rcSpecGapRow }
@@ -36,7 +37,7 @@ func (d *rcSpecDedup) add(r rcSpecRow) bool {
 	if !rcSpecIsGap(r) {
 		return false
 	}
-	g := &rcSpecGapRow{r: r, c: make([]float64, len(r.C))}
+	g := &rcSpecGapRow{r: r, c: make([]float64, len(r.C)), wall: r.S}
 	for i, v := range r.C {
 		g.c[i] = float64(v)
 	}
@@ -49,8 +50,11 @@ func (d *rcSpecDedup) fine(r rcSpecRow) {
 	t1 := r.T
 	t0 := r.T - int64(r.S*1000)
 	for _, g := range d.gaps {
+		// o começo pela linha inteira (S já perdeu o que outras linhas
+		// descontaram: com elas fora da ordem do tempo, ele andava para
+		// depois do começo e as primeiras linhas ficavam de fora)
 		g1 := g.r.T
-		g0 := g.r.T - int64(g.r.S*1000)
+		g0 := g.r.T - int64(g.wall*1000)
 		// conta como dentro pelo meio da linha (os relógios dos dois
 		// aparelhos não batem exatamente nas pontas)
 		if mid := (t0 + t1) / 2; mid <= g0 || mid >= g1 || len(r.C) != len(g.c) {
@@ -66,6 +70,28 @@ func (d *rcSpecDedup) fine(r rcSpecRow) {
 
 // done devolve o que sobrou das linhas de buraco.
 func (d *rcSpecDedup) done() []rcSpecRow {
+	// uma linha de buraco dentro de outra mais longa (o celular perdeu o
+	// RC102 por uns minutos enquanto o PC estava sem ele): a de dentro já
+	// conta aquele pedaço, então sai da de fora. Da mais curta para a mais
+	// longa, cada uma já sem o que as de dentro dela contam.
+	sort.SliceStable(d.gaps, func(i, j int) bool { return d.gaps[i].wall < d.gaps[j].wall })
+	for i, h := range d.gaps {
+		h1 := h.r.T
+		h0 := h1 - int64(h.wall*1000)
+		mid := (h0 + h1) / 2
+		for _, g := range d.gaps[i+1:] {
+			g1 := g.r.T
+			g0 := g1 - int64(g.wall*1000)
+			if g.wall <= h.wall || mid <= g0 || mid >= g1 || len(g.c) != len(h.c) {
+				continue
+			}
+			for k, v := range h.c {
+				g.c[k] -= math.Max(0, v)
+			}
+			g.r.S -= math.Max(0, h.r.S)
+			g.cov = append(g.cov, [2]int64{h0, h1})
+		}
+	}
 	var out []rcSpecRow
 	for _, g := range d.gaps {
 		if len(g.cov) == 0 {
@@ -74,7 +100,7 @@ func (d *rcSpecDedup) done() []rcSpecRow {
 		}
 		// a sobra vai para o maior trecho sem linha por minuto
 		end := g.r.T
-		start := end - int64(rcSpecRowWall(g)*1000)
+		start := end - int64(g.wall*1000)
 		sort.Slice(g.cov, func(i, j int) bool { return g.cov[i][0] < g.cov[j][0] })
 		var best [2]int64
 		at := start
@@ -120,18 +146,12 @@ func (d *rcSpecDedup) done() []rcSpecRow {
 	return keep
 }
 
-// rcSpecRowWall: o tempo de relógio que a linha de buraco cobria antes dos
-// descontos (S já foi reduzido)
-func rcSpecRowWall(g *rcSpecGapRow) float64 {
-	s := g.r.S
-	for _, c := range g.cov {
-		s += float64(c[1]-c[0]) / 1000
-	}
-	return s
-}
-
 // rcSpecDedupRows aplica tudo isso a uma lista de linhas.
-func rcSpecDedupRows(rows []rcSpecRow) []rcSpecRow {
+func rcSpecDedupRows(rows []rcSpecRow) []rcSpecRow { return rcSpecDedupRowsBefore(rows, nil) }
+
+// rcSpecDedupRowsBefore: before (pode ser nil) passa pelas linhas por minuto
+// de antes da lista; elas só descontam, não entram na saída.
+func rcSpecDedupRowsBefore(rows []rcSpecRow, before func(fine func(r rcSpecRow))) []rcSpecRow {
 	var d rcSpecDedup
 	out := make([]rcSpecRow, 0, len(rows))
 	for _, r := range rows {
@@ -144,6 +164,9 @@ func rcSpecDedupRows(rows []rcSpecRow) []rcSpecRow {
 	}
 	for _, r := range out {
 		d.fine(r)
+	}
+	if before != nil {
+		before(d.fine)
 	}
 	out = append(out, d.done()...)
 	sort.Slice(out, func(i, j int) bool { return out[i].T < out[j].T })

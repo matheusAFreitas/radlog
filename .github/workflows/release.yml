@@ -144,7 +144,7 @@ jobs:
       - name: Notas da versão (do CHANGELOG)
         run: |
           awk -v v="## ${{ steps.v.outputs.ver }}" '$0==v{f=1;next} /^## /{if(f)exit} f' CHANGELOG.md > notes.md
-          printf '\n---\n**Downloads:** Windows: `RadLog-v%s.exe` · Linux: `RadLog-v%s-x86_64.AppImage` (precisa da WebKitGTK 4.1) ou `radlog-v%s-linux-x86_64.tar.gz` (com `install.sh`) · Android: `RadLog-v%s.apk`.\n' \
+          printf '\n---\n**Downloads:** Windows: `RadLog-v%s.exe` · Linux: `RadLog-v%s-x86_64.AppImage` (precisa da WebKitGTK 4.1) ou `radlog-v%s-linux-x86_64.tar.gz` (com `install.sh`) · Android 10 ou mais novo (64 bits): `RadLog-v%s.apk`, instalado por cima do anterior (o Play Protect pode pedir "Instalar mesmo assim").\n' \
             "${{ steps.v.outputs.ver }}" "${{ steps.v.outputs.ver }}" "${{ steps.v.outputs.ver }}" "${{ steps.v.outputs.ver }}" >> notes.md
           cat notes.md
       - uses: softprops/action-gh-release@8a0cd651e5b2365bd640854a3fa5dfc70e4875f3 # v3.0.4

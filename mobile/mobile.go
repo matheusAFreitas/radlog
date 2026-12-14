@@ -55,6 +55,9 @@ type Host interface {
 var (
 	mu  sync.Mutex
 	eng *app.App
+	// trErr põe as mensagens de erro no idioma da tela (o motor escreve em
+	// português; a tela do celular não tem o tradutor da do PC)
+	trErr func(string) string
 )
 
 // Start cria e liga o motor. dir é a pasta privada do app; device é o nome
@@ -80,6 +83,7 @@ func Start(dir, device string, host Host) error {
 		}
 		host.Event(name, string(b))
 	})
+	trErr = eng.T
 	eng.StartMobile()
 	return nil
 }
@@ -157,6 +161,12 @@ func answer(r any, err error) string {
 	var out reply
 	if err != nil {
 		out.E = err.Error()
+		mu.Lock()
+		tr := trErr
+		mu.Unlock()
+		if tr != nil {
+			out.E = tr(out.E)
+		}
 	} else {
 		out.R = r
 	}

@@ -238,8 +238,9 @@ function agora() {
   let { max, maxAt } = rcSeries();
   // o gráfico tem um valor por minuto (média): o pico ao vivo de um alarme
   // fica maior que ele e o cartão mostrava menos que o número grande (01/12)
-  const lp = state.livePeak, spanMs = (state.span === "24h" ? 24 : 6) * 3600e3;
-  if (lp && Date.now() - lp.t < spanMs && (max == null || lp.v > max)) { max = lp.v; maxAt = lp.t; }
+  const spanMs = (state.span === "24h" ? 24 : 6) * 3600e3;
+  const lp = (state.livePeaks || []).find((x) => Date.now() - x.t < spanMs); // o maior dentro do período
+  if (lp && (max == null || lp.v > max)) { max = lp.v; maxAt = lp.t; }
   const today = todayDose(rc);
   h += `<div class="two"><div class="card"><span class="k">${esc(T("Dose hoje"))}</span><span class="v">${fmt(today, today < 10 ? 2 : 1)} µSv</span><span class="d">${esc(rc.todayDevOK ? T("somada pelo RC102") : T("pelo que o app gravou"))}</span></div>`
     + `<div class="card"><span class="k">${esc(T("Pico ({0})", state.span))}</span><span class="v">${max != null ? usv(max) : "—"}</span><span class="d">${max != null ? esc(T("µSv/h às {0}", hhmm(maxAt))) : "&nbsp;"}</span></div></div>`;
@@ -1301,8 +1302,13 @@ on("radiacode", (rc) => {
   const was = state.rc && state.rc.state;
   state.rc = rc;
   if (rc.state === "conectado" && rc.usvh > 0) {
-    const lp = state.livePeak, t = rc.time || Date.now();
-    if (!lp || rc.usvh >= lp.v || Date.now() - lp.t > 24 * 3600e3) state.livePeak = { v: rc.usvh, t };
+    // picos ao vivo das últimas 24 h, do maior (mais antigo) para o menor
+    // (mais novo): um pico novo menor que um velho fica guardado, para quando
+    // o velho sair das 6 h (QA 3.0.0)
+    const lps = state.livePeaks || (state.livePeaks = []), t = rc.time || Date.now();
+    while (lps.length && lps[lps.length - 1].v <= rc.usvh) lps.pop();
+    lps.push({ v: rc.usvh, t });
+    while (lps.length && Date.now() - lps[0].t > 24 * 3600e3) lps.shift();
   }
   if (touching) { renderConn(); renderBand(); }
   else if (state.tab === "agora" && state.paired) {
