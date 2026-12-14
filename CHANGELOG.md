@@ -1,5 +1,82 @@
 # Versões
 
+## 3.0.0
+- App de Android: o RadLog agora tem um app de celular para o Radiacode 102,
+  pelo Bluetooth (Android 10 ou mais novo, 64 bits). Por dentro é o mesmo
+  motor do PC: grava um minuto por vez, soma a dose e dispara os mesmos
+  alarmes e alertas. Abas Agora (leitura, nível, pico e gráfico de 6 h ou
+  24 h), RC102 (leitura, contagem, bateria, temperatura, dose, configurar o
+  aparelho, Espectro, Espectrograma e Medir objeto), Alertas e Ajustes. O
+  alarme aparece por cima da tela bloqueada (Silenciar ou Abrir o RadLog), e
+  uma notificação fixa fica enquanto o app acompanha o RC102. O GMC-800 segue
+  só no PC (ele só funciona por cabo). Para instalar, baixe o
+  RadLog-v3.0.0.apk da release no celular e abra; o Android pede para
+  permitir a instalação e o Play Protect pode avisar ("Instalar mesmo
+  assim"). Para atualizar, instale o APK novo por cima: os dados ficam.
+- Celular e PC pela nuvem: com a nuvem ligada nos dois, os minutos, a dose,
+  os alertas, as medições e os espectros do RC102 gravados no celular
+  aparecem no PC, e os do PC no celular. Quando o RC102 passa de um para o
+  outro, a nuvem sincroniza na hora: ao soltar ou pegar o RC102 no celular,
+  quando ele desconecta do PC e 70 s depois do fim de um alarme do RC102. No
+  celular dá para escolher a nuvem na rede móvel: a cada 15 min, de hora em
+  hora ou só no Wi-Fi.
+- Espectrograma e relatórios: o tempo em que o RC102 ficou com o celular não
+  conta mais duas vezes no espectro (uma pelas linhas do celular e outra pela
+  primeira leitura do PC na volta).
+- Nuvem: os espectros sobem num pacote por dia (era um por mês, que subia
+  inteiro de novo a cada arquivo novo) e as medições num pacote só delas. O
+  PC na 3.0.0 troca os pacotes antigos sozinho na primeira sincronização; um
+  PC ainda na 2.107 lê os novos.
+- Eventos: a linha de quando você sai de casa começa com "Fora de casa:"
+  (antes ficava igual à da volta quando os aparelhos estavam nos mesmos
+  lugares).
+- Compatibilidade com a 1.x (GMC Monitor) removida, como combinado para a
+  3.0.0: o app não leva mais os dados da pasta "GMC Monitor" para a "RadLog"
+  na primeira abertura, não importa backups da 1.x, não troca mais o item
+  "GMC Monitor" do início com o Windows e não apaga mais os .exe e caches
+  antigos da 1.x. Quem ainda usa a 1.x instala antes uma 2.x, que faz a
+  mudança, e depois a 3.0.
+- Por dentro: o app passa a ser feito com o Go 1.27.5, que corrige falhas de
+  segurança no net/http.
+
+**English**
+- Android app: RadLog now has a phone app for the Radiacode 102, over
+  Bluetooth (Android 10 or newer, 64-bit). Inside it is the same engine as
+  the PC: it records one minute at a time, adds up the dose and fires the
+  same alarms and alerts. Tabs Now (reading, level, peak and a 6 h or 24 h
+  chart), RC102 (reading, count, battery, temperature, dose, device settings,
+  Spectrum, Spectrogram and Measure object), Alerts and Settings. The alarm
+  shows over the lock screen (Silence or Open RadLog), and a fixed
+  notification stays while the app follows the RC102. The GMC-800 stays on
+  the PC only (it only works over a cable). To install, download
+  RadLog-v3.0.0.apk from the release on the phone and open it; Android asks
+  to allow the install and Play Protect may warn ("Install anyway"). To
+  update, install the new APK over it: the data stays.
+- Phone and PC through the cloud: with the cloud on in both, the RC102
+  minutes, dose, alerts, measurements and spectra recorded on the phone show
+  up on the PC, and the PC's on the phone. When the RC102 moves from one to
+  the other, the cloud syncs right away: when the RC102 is released or taken
+  on the phone, when it disconnects from the PC and 70 s after an RC102
+  alarm ends. On the phone you can choose the cloud on mobile data: every
+  15 min, hourly or Wi-Fi only.
+- Spectrogram and reports: the time the RC102 spent with the phone no longer
+  counts twice in the spectrum (once from the phone's rows and once from the
+  PC's first reading when it comes back).
+- Cloud: spectra are uploaded in one pack per day (it was one per month,
+  uploaded whole again with each new file) and measurements in a pack of
+  their own. A PC on 3.0.0 swaps the old packs by itself on the first sync;
+  a PC still on 2.107 reads the new ones.
+- Events: the line for when you leave home starts with "Away from home:"
+  (before, it looked the same as the one for coming back when the devices
+  were in the same places).
+- 1.x (GMC Monitor) compatibility removed, as planned for 3.0.0: the app no
+  longer moves data from the "GMC Monitor" folder to "RadLog" on first start,
+  no longer imports 1.x backups, no longer renames the "GMC Monitor" Windows
+  startup entry and no longer deletes old 1.x .exe files and caches. Anyone
+  still on 1.x installs a 2.x first, which does the move, and then 3.0.
+- Under the hood: the app is now built with Go 1.27.5, which fixes security
+  issues in net/http.
+
 ## 2.107.4
 - Chuva: quando o serviço de clima (Open-Meteo) falha, a barra agora diz o
   motivo em poucas palavras ("sem internet (DNS)", "serviço fora do ar

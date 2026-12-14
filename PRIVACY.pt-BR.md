@@ -1,6 +1,6 @@
 # Política de privacidade do RadLog
 
-*Atualizada em DD/MM/2026 (3.0.0)* · [English](PRIVACY.md)
+*Atualizada em 14/12/2026 (3.0.0)* · [English](PRIVACY.md)
 
 O RadLog é um app de computador e de Android, gratuito e de código aberto, que grava as leituras de medidores pessoais de radiação (GQ GMC-800 e Radiacode 102). Esta página explica o que acontece com os seus dados.
 
