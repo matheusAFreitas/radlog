@@ -4,13 +4,17 @@
 - PC: aparelho desconectado agora só aparece no Agora e na página dele.
   Nas outras páginas (Gráficos, Fundo de casa, Alertas, a página do outro
   aparelho…) o quadro dele some da faixa de cima, e a faixa some se os dois
-  estiverem desconectados. Vale para o GMC-800 e para o RC102.
+  estiverem desconectados. Vale para o GMC-800 e para o RC102. Enquanto o
+  app tenta reconectar ("conectando…"), também fica só nessas duas páginas,
+  para o quadro não piscar na faixa.
 
 **English**
 - PC: a disconnected device now only shows on Now and on its own page. On
   the other pages (Charts, Home background, Alerts, the other device's
   page…) its tile leaves the top strip, and the strip goes away when both
-  are disconnected. This applies to the GMC-800 and the RC102.
+  are disconnected. This applies to the GMC-800 and the RC102. While the
+  app tries to reconnect ("connecting…"), it also stays on those two pages
+  only, so the tile doesn't flicker in the strip.
 
 ## 3.0.0
 - App de Android: o RadLog agora tem um app de celular para o Radiacode 102,

@@ -289,8 +289,10 @@ function renderDevMini() {
   const clk = $("clockChip"), home = own && page === "gmc" ? $("heroClock") : $("gTileSync").parentNode;
   if (clk && home && clk.parentNode !== home) home.appendChild(clk);
   // 3.0.1 (ACE): aparelho desconectado só aparece no Agora e na página dele;
-  // nas outras páginas o quadro some da faixa (e a faixa some se ficar vazia)
-  const gone = (dev, conn) => page !== "agora" && page !== dev && conn === "off";
+  // nas outras páginas o quadro some da faixa (e a faixa some se ficar vazia).
+  // "Conectando" conta como fora: a religação automática (GMC a cada 10 s,
+  // RC102 pelo Bluetooth) fazia o quadro piscar na faixa (QA, 3.0.1)
+  const gone = (dev, conn) => page !== "agora" && page !== dev && conn !== "";
   const g = $("gTile"), r = $("rTile");
   g.classList.toggle("inst-gone", gone("gmc", gmcConn()));
   r.classList.toggle("inst-gone", gone("radiacode", rcConn()));
