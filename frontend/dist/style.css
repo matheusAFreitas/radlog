@@ -3552,3 +3552,5 @@ label.dd-state { display: inline-flex; align-items: center; gap: var(--space-1);
 .rn-toast { margin: var(--space-2) 0 0; color: var(--ok); }
 .rn-toast .link-btn { color: var(--text); }
 @media (max-width: 640px) { .rn-lbl { min-width: 0; width: 100%; } }
+/* 3.0.1: aparelho desconectado fora do Agora e da página dele */
+.instruments .inst.inst-gone, .instruments.inst-empty { display: none !important; }

@@ -4052,7 +4052,7 @@ function renderRcMain(st) {
   $("rTile").hidden = !show;
   document.body.classList.toggle("has-rc", show);
   renderHeroVia();
-  if (!show) return;
+  if (!show) { renderDevMini(); return; }
   const via = st.demo ? "simulado" : st.via === "bluetooth" ? "Bluetooth" : "USB";
   $("rcMainVia").textContent = st.state === "conectado" ? "" : st.state === "conectando" ? "· conectando…" : "· desconectado";
   $("rcMainVia").className = "rc-main-via mono" + (st.state === "conectado" ? " on" : "");

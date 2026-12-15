@@ -288,4 +288,12 @@ function renderDevMini() {
   // some, então o aviso vai para o cartão grande
   const clk = $("clockChip"), home = own && page === "gmc" ? $("heroClock") : $("gTileSync").parentNode;
   if (clk && home && clk.parentNode !== home) home.appendChild(clk);
+  // 3.0.1 (ACE): aparelho desconectado só aparece no Agora e na página dele;
+  // nas outras páginas o quadro some da faixa (e a faixa some se ficar vazia)
+  const gone = (dev, conn) => page !== "agora" && page !== dev && conn === "off";
+  const g = $("gTile"), r = $("rTile");
+  g.classList.toggle("inst-gone", gone("gmc", gmcConn()));
+  r.classList.toggle("inst-gone", gone("radiacode", rcConn()));
+  const vis = (t) => !t.hidden && !t.classList.contains("inst-gone") && !(own && DEV_PAGES[page] === t.id[0]);
+  inst.classList.toggle("inst-empty", page !== "agora" && !vis(g) && !vis(r));
 }
