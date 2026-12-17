@@ -3601,7 +3601,7 @@ function listen() {
       "Para usar a versão antiga, feche o app (pelo ícone da bandeja) e abra ela de novo."],
     ok: "Entendi", noCancel: true,
   }));
-  on("whereabouts", (w) => { state.where = w; renderWhere(); refreshAgDose(true); });
+  on("whereabouts", (w) => { state.where = w; renderWhere(); refreshAgDose(true); if (typeof tbRender === "function") tbRender(); });
   on("status", (s) => {
     const was = state.status.state, k0 = calK();
     state.status = s;

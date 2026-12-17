@@ -4062,6 +4062,15 @@ Conta sem falhar	Counts without gaps
 Varia só pelo acaso	Varies only by chance
 Sem rajadas estranhas	No odd bursts
 Sensibilidade estável	Stable sensitivity
+juntando	gathering
+Os dois estão juntos agora	Both are together now
+Marca o RC102 em casa até você sair com ele ("Saí de casa" ou Onde estão).	Marks the RC102 at home until you leave with it ("I left home" or Where they are).
+Juntos em casa desde hoje. A conferência começa por volta de {0}.	Together at home since today. The check starts around {0}.
+Juntos em casa há {0} de {1} dias. A conferência começa por volta de {2}.	Together at home for {0} of {1} days. The check starts around {2}.
+Agora o RC102 não está marcado em casa: esses minutos não contam.	The RC102 isn't marked at home right now: these minutes don't count.
+Sem dado: a comparação só usa os minutos com os dois aparelhos marcados em casa, juntos.	No data: the comparison only uses minutes with both devices marked at home, together.
+Sem dado: a comparação só usa os minutos com o RC102 marcado em casa, junto do GMC-800. Agora ele está fora do cálculo.	No data: the comparison only uses minutes with the RC102 marked at home, next to the GMC-800. Right now it's out of the calculation.
+Sem dado: a comparação só usa os minutos com o RC102 marcado em casa, junto do GMC-800. Agora ele está marcado como "com você".	No data: the comparison only uses minutes with the RC102 marked at home, next to the GMC-800. Right now it's marked as "with you".
 conta sem falhar	counts without gaps
 varia só pelo acaso	varies only by chance
 sem rajadas estranhas	no odd bursts

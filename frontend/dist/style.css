@@ -2761,6 +2761,10 @@ dialog.why-dlg::backdrop { background: rgba(0, 0, 0, .45); }
 .tb-leg .sw-dash { width: 16px; border-top: 2px dashed var(--text); }
 .tb-leg .sw-band { width: 12px; height: 10px; border-radius: 2px; background: color-mix(in srgb, var(--gmc) 18%, transparent); }
 .tb-foot { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); }
+.tb-prog { height: 6px; border-radius: 3px; background: var(--surface-2); overflow: hidden; }
+.tb-prog i { display: block; height: 100%; background: var(--gmc); border-radius: 3px; }
+.tb-together { align-self: flex-start; }
+.tb-hint { margin-top: calc(-1 * var(--space-1)); }
 .tb-tip { position: fixed; z-index: 50; padding: var(--space-1) var(--space-2); border-radius: var(--radius-sm); background: var(--surface-2); border: 1px solid var(--border); pointer-events: none; white-space: nowrap; }
 .tube-notice { margin: 0 0 var(--space-3); border-color: var(--att); }
 .tube-line { margin: var(--space-2) 0 0; }
