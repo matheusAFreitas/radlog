@@ -55,7 +55,7 @@ function demoGrade(ps, live) {
 }
 // a versão do app (igual à do internal/app/version.go: o CI confere)
 const demoObjTest = {};
-const DEMO_VERSION = "3.0.2";
+const DEMO_VERSION = "3.0.3";
 
 // 2.107.0: trechos de cômodo (o caso de 25/11: voltou "sala" e só trocou
 // 1h20 depois), cômodos e correções, tudo só na memória da demonstração
@@ -1088,7 +1088,7 @@ const demoRc = () => {
     MarkBgMoved: async (d) => { const t = new Date(d || Date.now()); t.setHours(0, 0, 0, 0); localSet("fundoMoved", t.getTime()); return bsDemo(localGet("fundoDemo", "amb"), t.getTime()); },
     ClearBgMoved: async () => { localSet("fundoMoved", 0); return bsDemo(localGet("fundoDemo", "amb"), 0); },
     GetTubeHealth: async () => {
-      // cenário pelo localStorage "tuboDemo": ok (padrão), ruido, sens, falha, semrc
+      // cenário pelo localStorage "tuboDemo": ok (padrão), ruido, sens, falha, semrc, juntando
       const sc = localGet("tuboDemo", "ok"), now = Date.now(), day0 = new Date(); day0.setHours(0, 0, 0, 0);
       const D = sc === "ruido" ? 1.65 : 1.04, lam = 19.6, pois = (l, k) => { let p = Math.exp(-l); for (let i = 1; i <= k; i++) p *= l / i; return p; };
       const hist = [];
@@ -1107,8 +1107,10 @@ const demoRc = () => {
         gaps: sc === "falha" ? [{ at: now - 3 * 864e5, min: 14 }, { at: now - 1.5 * 864e5, min: 125 }] : [], gapsState: sc === "falha" ? "warn" : "ok", gapDays: 30,
         disp: D, dispDays: 30, dispHigh: sc === "ruido" ? 6 : 0, dispLast: 7, hist, dispState: sc === "ruido" ? "warn" : "ok",
         bursts: sc === "ruido" ? Array.from({ length: 31 }, (_, i) => now - (30 - i) * 864e5) : [now - 9 * 864e5], burstHour: sc === "ruido" ? 19 : -1, burstState: sc === "ruido" ? "warn" : "ok",
-        ratio: sc === "semrc" ? [] : ratio, r0: sc === "semrc" ? 0 : r0, r1: sc === "semrc" ? 0 : r1, ratioChg: sc === "semrc" ? 0 : chg, ratioWhy: sc === "semrc" ? "semrc" : "",
-        ratioState: sc === "semrc" ? "na" : Math.abs(chg) >= 0.05 ? "warn" : "ok",
+        // juntando (3.0.3): os dois marcados juntos em casa há 2 dias
+        ratio: sc === "semrc" ? [] : sc === "juntando" ? ratio.slice(-3) : ratio, r0: sc === "semrc" || sc === "juntando" ? 0 : r0, r1: sc === "semrc" || sc === "juntando" ? 0 : r1,
+        ratioChg: sc === "semrc" || sc === "juntando" ? 0 : chg, ratioWhy: sc === "semrc" ? "semrc" : sc === "juntando" ? "poucos" : "",
+        ratioState: sc === "semrc" || sc === "juntando" ? "na" : Math.abs(chg) >= 0.05 ? "warn" : "ok",
       };
     },
     GetWhyRise: async (dev, at) => {

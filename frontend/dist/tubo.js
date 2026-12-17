@@ -12,12 +12,13 @@
 // app.js: só define funções.
 
 const TB = { h: null, busy: false };
-const TB_TAG = { ok: "tudo certo", warn: "vale olhar", na: "sem dado" };
+const TB_TAG = { ok: "tudo certo", warn: "vale olhar", na: "sem dado", wait: "juntando" };
 const TB_ICO = {
   ok: '<svg class="tb-ico ok" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="9"/><path d="M5.6 10.3 8.6 13.2 14.4 7"/></svg>',
   warn: '<svg class="tb-ico warn" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="9"/><path d="M10 5.2v6"/><circle class="dot" cx="10" cy="14.6" r="1.3"/></svg>',
   na: '<svg class="tb-ico na" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7.5"/></svg>',
 };
+TB_ICO.wait = TB_ICO.na;
 
 const tbEsc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 const tbN = (x, d) => fmt(x, d);
@@ -65,14 +66,45 @@ function tbChecks(h) {
   else c.push(["warn", "Sem rajadas estranhas", `<b>${nb}</b> rajadas suspeitas em 30 dias${h.burstHour >= 0 ? `, a maioria perto das ${h.burstHour}h. Horário que se repete tem cara de interferência elétrica: veja o que liga nessa hora perto do GMC-800.` : `. A última foi ${tbWhen(h.bursts[nb - 1])}. Veja se algum aparelho elétrico ficou perto do GMC-800.`}`, "", TB_HOW.burst]);
   // 4 razão
   if (h.ratioState === "na") {
-    c.push(["na", "Sensibilidade estável", h.ratioWhy === "poucos" ? "Sem dado ainda: os dois aparelhos precisam ficar juntos em casa por pelo menos duas semanas (uma no começo e outra no fim dos 90 dias)."
-      : "Sem dado: o RC102 não ficou em casa junto com o GMC-800 nos últimos 30 dias.", "", TB_HOW.ratio]);
+    c.push(tbRatioNa(h));
   } else {
     const ch = h.ratioChg * 100, sg = ch >= 0 ? "+" : "−", base = `Razão RC102 ÷ GMC-800: <b>${tbN(h.r0, 1)}</b> → <b>${tbN(h.r1, 1)}</b> em 90 dias (${sg}${tbN(Math.abs(ch), 1)}%).`;
     c.push([h.ratioState, "Sensibilidade estável", h.ratioState === "ok" ? `${base} O tubo conta igual.`
       : `${base} ${ch > 0 ? "O GMC-800 está contando menos que antes." : "O GMC-800 está contando mais que antes."} Vale refazer a intercalibração.`, tbRatio(h), TB_HOW.ratio]);
   }
   return [c[1], c[3], c[0], c[2]]; // os dois com gráfico em cima
+}
+
+// 3.0.3: a razão só usa os minutos com o RC102 marcado "em casa" (Onde
+// estão); sem marcar, ele fica "com você" e o cartão ficava "sem dado" para
+// sempre, mesmo com os dois colados. Agora o cartão explica, tem o botão que
+// marca os dois juntos e, marcado, mostra quantos dos 14 dias já juntou.
+const TB_NEED = 14;
+function tbRatioNa(h) {
+  const w = (typeof state !== "undefined" && state.where) || {};
+  const gHome = (w.gmc || "casa") === "casa", together = gHome && w.radiacode === "casa";
+  const pts = h.ratio || [], day0 = new Date(); day0.setHours(0, 0, 0, 0);
+  // começo da contagem: o primeiro dia com os dois juntos; sem nenhum ainda,
+  // o começo do trecho marcado agora
+  let first = pts.length ? pts[0].day : 0;
+  if (!first && together && w.since) { const d = new Date(w.since); d.setHours(0, 0, 0, 0); first = d.getTime(); }
+  const span = first ? Math.max(0, Math.round((day0.getTime() - first) / 864e5)) : -1;
+  const btn = gHome && !together
+    ? `<button type="button" class="btn small accent tb-together" data-tbtogether="1"${TB.busy ? " disabled" : ""}>Os dois estão juntos agora</button><span class="tb-hint small muted">Marca o RC102 em casa até você sair com ele ("Saí de casa" ou Onde estão).</span>`
+    : "";
+  if (span >= 0 && span < TB_NEED && (together || pts.length)) {
+    const s = new Date(first + TB_NEED * 864e5), p = (n) => String(n).padStart(2, "0");
+    const when = `${p(s.getDate())}/${p(s.getMonth() + 1)}`;
+    const txt = span === 0 ? `Juntos em casa desde hoje. A conferência começa por volta de ${when}.`
+      : `Juntos em casa há ${span} de ${TB_NEED} dias. A conferência começa por volta de ${when}.`;
+    const bar = `<div class="tb-prog" role="progressbar" aria-valuemin="0" aria-valuemax="${TB_NEED}" aria-valuenow="${span}"><i style="width:${Math.max(2, span / TB_NEED * 100).toFixed(1)}%"></i></div>`;
+    return ["wait", "Sensibilidade estável", txt + (together ? "" : "</p><p class=\"tb-ev small\">Agora o RC102 não está marcado em casa: esses minutos não contam."), bar + btn, TB_HOW.ratio];
+  }
+  if (h.ratioWhy === "poucos") return ["na", "Sensibilidade estável", "Sem dado ainda: os dois aparelhos precisam ficar juntos em casa por pelo menos duas semanas (uma no começo e outra no fim dos 90 dias).", btn, TB_HOW.ratio];
+  if (!gHome) return ["na", "Sensibilidade estável", "Sem dado: a comparação só usa os minutos com os dois aparelhos marcados em casa, juntos.", "", TB_HOW.ratio];
+  return ["na", "Sensibilidade estável", w.radiacode === "fora"
+    ? "Sem dado: a comparação só usa os minutos com o RC102 marcado em casa, junto do GMC-800. Agora ele está fora do cálculo."
+    : "Sem dado: a comparação só usa os minutos com o RC102 marcado em casa, junto do GMC-800. Agora ele está marcado como \"com você\".", btn, TB_HOW.ratio];
 }
 
 const TB_HOW = {
@@ -119,7 +151,7 @@ function tbRatio(h) {
 function tbRender() {
   const h = TB.h, card = $("tubeCard");
   if (!h) return;
-  const c = tbChecks(h), warns = c.filter((x) => x[0] === "warn"), oks = c.filter((x) => x[0] === "ok").length, nas = c.filter((x) => x[0] === "na").length;
+  const c = tbChecks(h), warns = c.filter((x) => x[0] === "warn"), oks = c.filter((x) => x[0] === "ok").length, nas = c.filter((x) => x[0] === "na" || x[0] === "wait").length;
   const when = `conferido ${tbChecked(h.at)}`;
   if (card) {
     let s = `<div class="tb-head"><h2>Saúde do tubo</h2><span class="small muted">GQ GMC-800 · ${when}</span></div>`;
@@ -156,10 +188,25 @@ async function tbLoad(force) {
   tbRender();
 }
 
+// "Os dois estão juntos agora": marca os dois em casa (o mesmo que Onde
+// estão › GMC-800 em casa, RC102 em casa) e confere de novo
+async function tbTogether() {
+  if (!api.SetWhere || TB.busy) return;
+  try {
+    state.where = await api.SetWhere("casa", "casa", "");
+    if (typeof renderWhere === "function") renderWhere();
+  } catch (e) {
+    if (typeof toast === "function") toast(typeof errMsg === "function" ? errMsg(e) : String(e), true);
+    return;
+  }
+  tbLoad(true);
+}
+
 function tubeInit() {
   if (!api.GetTubeHealth) return;
   document.addEventListener("click", (e) => {
     if (e.target.closest("#btnTubeCheck")) tbLoad(true);
+    else if (e.target.closest("[data-tbtogether]")) tbTogether();
     else if (e.target.closest("[data-tubeopen]")) { setSub("gmc", "tubo"); showView("gmc"); }
   });
   const hs = (e) => {

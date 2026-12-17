@@ -3095,6 +3095,17 @@ const I18N_EN = {
 "Varia só pelo acaso": "Varies only by chance",
 "Sem rajadas estranhas": "No odd bursts",
 "Sensibilidade estável": "Stable sensitivity",
+"juntando": "gathering",
+"Os dois estão juntos agora": "Both are together now",
+"Marca o RC102 em casa até você sair com ele (\"Saí de casa\" ou Onde estão).": "Marks the RC102 at home until you leave with it (\"I left home\" or Where they are).",
+"Marca o RadiaCode em casa até você sair com ele (\"Saí de casa\" ou Onde estão).": "Marks the RC102 at home until you leave with it (\"I left home\" or Where they are).",
+"Agora o RC102 não está marcado em casa: esses minutos não contam.": "The RC102 isn't marked at home right now: these minutes don't count.",
+"Agora o RadiaCode não está marcado em casa: esses minutos não contam.": "The RC102 isn't marked at home right now: these minutes don't count.",
+"Sem dado: a comparação só usa os minutos com os dois aparelhos marcados em casa, juntos.": "No data: the comparison only uses minutes with both devices marked at home, together.",
+"Sem dado: a comparação só usa os minutos com o RC102 marcado em casa, junto do GMC-800. Agora ele está fora do cálculo.": "No data: the comparison only uses minutes with the RC102 marked at home, next to the GMC-800. Right now it's out of the calculation.",
+"Sem dado: a comparação só usa os minutos com o RadiaCode marcado em casa, junto do GMC-800. Agora ele está fora do cálculo.": "No data: the comparison only uses minutes with the RC102 marked at home, next to the GMC-800. Right now it's out of the calculation.",
+"Sem dado: a comparação só usa os minutos com o RC102 marcado em casa, junto do GMC-800. Agora ele está marcado como \"com você\".": "No data: the comparison only uses minutes with the RC102 marked at home, next to the GMC-800. Right now it's marked as \"with you\".",
+"Sem dado: a comparação só usa os minutos com o RadiaCode marcado em casa, junto do GMC-800. Agora ele está marcado como \"com você\".": "No data: the comparison only uses minutes with the RC102 marked at home, next to the GMC-800. Right now it's marked as \"with you\".",
 "conta sem falhar": "counts without gaps",
 "varia só pelo acaso": "varies only by chance",
 "sem rajadas estranhas": "no odd bursts",
@@ -8415,6 +8426,16 @@ const I18N_EN = {
 ]
 ],
 [
+"Juntos em casa há ",
+"^Juntos em casa há ((?:(?! · ).)+?) de ((?:(?! · ).)+?) dias\\. A conferência começa por volta de ((?:(?! · ).)+?)\\.$",
+"Together at home for ${1} of ${2} days. The check starts around ${3}.",
+[
+"Juntos em casa há ",
+" de ",
+" dias. A conferência começa por volta de "
+]
+],
+[
 "Dentro de ",
 "^Dentro de ((?:(?! · ).)+?) keV \\(um quinto da largura de um pico nessa energia\\)\\.$",
 "Within ${1} keV (a fifth of a peak's width at this energy).",
@@ -8672,6 +8693,14 @@ const I18N_EN = {
 [
 "Somando os dias com dado, o RC102 marcou ",
 " mSv no ano até agora."
+]
+],
+[
+"Juntos em casa desde hoje. A conferência começa por volta de ",
+"^Juntos em casa desde hoje\\. A conferência começa por volta de ((?:(?! · ).)+?)\\.$",
+"Together at home since today. The check starts around ${1}.",
+[
+"Juntos em casa desde hoje. A conferência começa por volta de "
 ]
 ],
 [

@@ -1,5 +1,23 @@
 # Versões
 
+## 3.0.3
+- Saúde do tubo › Sensibilidade estável: o cartão não ficava mais "sem dado"
+  para sempre com o RC102 do lado do GMC-800. A comparação só usa os minutos
+  com o RC102 marcado "em casa" em Onde estão, e sem marcar ele fica "com
+  você", então nunca entrava nada. Agora o cartão explica isso e tem o botão
+  "Os dois estão juntos agora", que marca os dois em casa. Depois de marcar,
+  ele mostra quantos dos 14 dias já juntou e por volta de quando a
+  conferência começa.
+
+**English**
+- Tube health › Stable sensitivity: the card no longer stays at "no data"
+  forever with the RC102 next to the GMC-800. The comparison only uses minutes
+  with the RC102 marked "at home" in Where they are, and without that it's
+  "with you", so nothing ever counted. The card now explains this and has a
+  "Both are together now" button that marks both at home. Once marked, it
+  shows how many of the 14 days it has gathered and roughly when the check
+  starts.
+
 ## 3.0.2
 - Fundo de casa: a chuva não tira mais o dia da conta. Antes, o dia saía
   quando o modelo do tempo dava 0,5 mm ou mais, e na época das chuvas ele
