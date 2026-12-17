@@ -14,8 +14,12 @@ import (
 //
 // Compara as últimas 2 semanas com os meses antes delas (spec: ux/fundo.html):
 //   - dia válido: mediana das contagens por minuto do GMC-800 em casa, sem
-//     chuva no dia (≥ 0,5 mm), sem medir objeto, sem minutos de alerta,
-//     saturação ou interferência; pelo menos 12 h medidas;
+//     medir objeto, sem minutos de alerta, saturação ou interferência; pelo
+//     menos 12 h medidas. A chuva NÃO tira o dia (3.0.2): ela sobe o CPM só
+//     por algumas horas e a mediana do dia já ignora isso (nos dados do ACE,
+//     26,9 CPM nos dias de chuva x 27,0 nos secos), e o modelo do tempo marca
+//     chuva em quase todo dia na época das águas. O dia só ganha a marca
+//     "choveu" (radar quando ele cobriu o dia, senão o modelo);
 //   - referência: mediana dos dias válidos de 120 a 30 dias atrás (30 dias
 //     no mínimo). Com "mudei o aparelho de lugar", recomeça nesse dia;
 //   - agora: mediana dos dias válidos das últimas 2 semanas (10 no mínimo);
@@ -155,12 +159,7 @@ func (a *App) bgSlow(now time.Time) (BgSlow, error) {
 	a.mu.Lock()
 	moved := a.settings.BgMoved
 	tl := a.calTLLocked()
-	rain := map[string]bool{}
-	if a.rainDays != nil {
-		for k, r := range a.rainDays.Days {
-			rain[k] = r.MM >= yearRainMM
-		}
-	}
+	rain := a.rainyDaysLocked()
 	a.mu.Unlock()
 	out := BgSlow{At: now.UnixMilli(), Today: today.UnixMilli(), Moved: moved, Days: []BgSlowDay{}, State: "na"}
 	idx := map[int64]int{}
@@ -203,7 +202,7 @@ func (a *App) bgSlow(now time.Time) (BgSlow, error) {
 		dd := &out.Days[i]
 		if len(per[i]) >= bsDayMin {
 			dd.GM = stats.MedianCounts(per[i]) // contagens inteiras: sem degraus de ~5%
-			dd.Valid = !dd.Rain && dd.GM > 0
+			dd.Valid = dd.GM > 0               // a chuva não tira o dia (só marca)
 		}
 		if len(rc[i]) >= bsRCDayMin {
 			dd.RC = bsMedian(rc[i])
@@ -352,4 +351,44 @@ func bsAnalyze(o *BgSlow) {
 // bsSort é usado pelos testes para conferir a ordem dos dias.
 func bsSorted(d []BgSlowDay) bool {
 	return sort.SliceIsSorted(d, func(i, j int) bool { return d[i].Day < d[j].Day })
+}
+
+// bgRadarDayMin: leituras do radar (uma a cada 10 min) para ele decidir o
+// dia sozinho: 72 = metade do dia.
+const bgRadarDayMin = 72
+
+// rainyDaysLocked diz, por dia local, se choveu de verdade: o radar decide
+// quando cobriu o dia (≥ 0,5 mm somando as leituras); senão vale o modelo.
+// Chamar com a.mu travado.
+func (a *App) rainyDaysLocked() map[string]bool {
+	rain := map[string]bool{}
+	if a.rainDays != nil {
+		for k, r := range a.rainDays.Days {
+			rain[k] = r.MM >= yearRainMM
+		}
+	}
+	if a.radar == nil || a.radar.Covered == nil || !*a.radar.Covered {
+		return rain
+	}
+	type acc struct {
+		n  int
+		mm float64
+	}
+	by := map[string]*acc{}
+	for k, p := range a.radar.Points {
+		d := time.Unix(k, 0).In(time.Local).Format("2006-01-02")
+		r := by[d]
+		if r == nil {
+			r = &acc{}
+			by[d] = r
+		}
+		r.n++
+		r.mm += p.MMh * radarEvery.Hours()
+	}
+	for d, r := range by {
+		if r.n >= bgRadarDayMin {
+			rain[d] = r.mm >= yearRainMM
+		}
+	}
+	return rain
 }

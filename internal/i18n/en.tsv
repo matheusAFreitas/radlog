@@ -4143,7 +4143,7 @@ mesma conta, com a contagem do RC102	same math, with the RC102 counts
 sem o RC102 em casa nas duas épocas	no RC102 at home in both periods
 GMC-800 (mediana de 7 dias)	GMC-800 (7-day median)
 cada dia	each day
-chuva (fora da conta)	rain (left out)
+choveu (conta igual)	rained (still counts)
 referência	reference
 últimas 2 semanas	last 2 weeks
 +10%: vale olhar	+10%: worth a look
@@ -4167,14 +4167,13 @@ Chegou algo novo perto dele?	Something new near it?
 Granito, cerâmica, luminária antiga. Afaste e veja se volta.	Granite, ceramics, an old lamp. Move it away and see if it goes back down.
 Mudei o aparelho de lugar em {0}	I moved the device on {0}
 Desfazer a marca	Undo the mark
-Só dias em casa, sem chuva e sem medir objeto. Recalcula todo dia às 06:00.	Only days at home, without rain and without measuring objects. Recalculated every day at 06:00.
+Só dias em casa e sem medir objeto. A chuva não tira o dia: a mediana do dia já ignora as horas em que ela sobe a leitura. Recalcula todo dia às 06:00.	Only days at home and without measuring objects. Rain doesn't drop the day: the day's median already ignores the hours when it raises the reading. Recalculated every day at 06:00.
 Subiu de uma vez e ficou.	It rose at once and stayed.
 Sem o RC102 em casa para comparar.	No RC102 at home to compare.
 O RC102 subiu junto: é o ambiente.	The RC102 rose too: it is the environment.
 O RC102 não subiu: veja a Saúde do tubo.	The RC102 did not rise: check Tube health.
 Não é alarme.	Not an alarm.
 Abrir em Gráficos › Tendência do fundo	Open in Charts › Background trend
-chuva, fora da conta	rain, left out
 Mudei o aparelho de lugar	I moved the device
 a referência do fundo recomeça hoje	the background reference restarts today
 Mudou o GMC-800 de lugar em {0}?	Did you move the GMC-800 on {0}?
@@ -5270,7 +5269,7 @@ voltou ao fundo	back to background
 · acima do fundo ({0} cps a mais), sem linha conhecida ainda	· above background ({0} cps more), no known line yet
 · chuva {0} (radar)	· rain: {0} (radar)
 · chuva {0} mm (modelo)	· rain {0} mm (model)
-· chuva, fora da conta	· rain, left out of the count
+· choveu (conta igual)	· rained (still counts)
 · de {0} {1} a {2} {3}	· from {0} {1} to {2} {3}
 · do RC102:	· from the RC102:
 · esperando o sinal subir acima do fundo	· waiting for the signal to rise above background

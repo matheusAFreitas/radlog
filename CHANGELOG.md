@@ -1,5 +1,26 @@
 # Versões
 
+## 3.0.2
+- Fundo de casa: a chuva não tira mais o dia da conta. Antes, o dia saía
+  quando o modelo do tempo dava 0,5 mm ou mais, e na época das chuvas ele
+  marca isso em quase todo dia (inclusive em dias que o radar viu secos), então
+  quase nenhum dia contava e o "ainda medindo" não andava. A chuva sobe a
+  leitura só por algumas horas e a mediana do dia já ignora isso: nos dados
+  reais, os dias de chuva e os secos deram o mesmo fundo. O dia de chuva agora
+  tem o ponto normal e uma marca azul embaixo; quem decide se choveu é o radar
+  quando ele cobriu o dia, e o modelo só quando não há radar.
+
+**English**
+- Home background: rain no longer drops the day from the count. Before, the
+  day was left out whenever the weather model gave 0.5 mm or more, and in the
+  rainy season it says that on almost every day (even days the radar saw as
+  dry), so almost no day counted and "still measuring" didn't move. Rain
+  raises the reading only for a few hours and the day's median already
+  ignores that: in real data, rainy and dry days gave the same background. A
+  rainy day now has the normal dot and a blue mark below it; the radar decides
+  whether it rained when it covered the day, and the model only when there's
+  no radar.
+
 ## 3.0.1
 - PC: aparelho desconectado agora só aparece no Agora e na página dele.
   Nas outras páginas (Gráficos, Fundo de casa, Alertas, a página do outro

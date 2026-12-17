@@ -100,7 +100,9 @@ function bsChart(b, W) {
   days.forEach((d, i) => {
     if (!(d.gm > 0)) return;
     const v = d.gm / ref * 100;
-    s += d.rain ? `<circle class="bs-rain" cx="${f(x(i))}" cy="${f(y(v))}" r="2.6"/>` : `<circle class="bs-dot" cx="${f(x(i))}" cy="${f(y(v))}" r="2.1"/>`;
+    // a chuva não tira o dia (3.0.2): o ponto é igual e ganha só a marca azul embaixo
+    s += `<circle class="bs-dot" cx="${f(x(i))}" cy="${f(y(v))}" r="2.1"/>`;
+    if (d.rain) s += `<rect class="bs-rainmk" x="${f(x(i) - 1.2)}" y="${f(T + ph - 7)}" width="2.4" height="5" rx="1.2"/>`;
   });
   const line = (pts, cls) => (pts.length > 1 ? `<polyline class="${cls}" points="${pts.map(([i, v]) => f(x(i)) + "," + f(y(v))).join(" ")}"/>` : "");
   if (b.refRc > 0) s += line(bsRoll(days, "rc", b.refRc), "bs-rc");
@@ -138,12 +140,12 @@ function bsRender() {
     const W = Math.max(320, Math.round(card.clientWidth > 0 ? cw : BS.w || 892));
     if (!BS.stale) BS.w = W;
     s += `<div class="bs-chart" id="bsChart">${bsChart(b, W)}`;
-    s += `<div class="bs-leg small"><span><i class="sw bs-sw-gm"></i>GMC-800 (mediana de 7 dias)</span><span><i class="sw bs-sw-dot"></i>cada dia</span>${b.refRc > 0 ? '<span><i class="sw bs-sw-rc"></i>RC102 em casa</span>' : ""}<span><i class="sw bs-sw-rain"></i>chuva (fora da conta)</span><span><i class="sw bs-sw-ref"></i>referência</span><span><i class="sw bs-sw-rec"></i>últimas 2 semanas</span></div>`;
+    s += `<div class="bs-leg small"><span><i class="sw bs-sw-gm"></i>GMC-800 (mediana de 7 dias)</span><span><i class="sw bs-sw-dot"></i>cada dia</span>${b.refRc > 0 ? '<span><i class="sw bs-sw-rc"></i>RC102 em casa</span>' : ""}<span><i class="sw bs-sw-rain"></i>choveu (conta igual)</span><span><i class="sw bs-sw-ref"></i>referência</span><span><i class="sw bs-sw-rec"></i>últimas 2 semanas</span></div>`;
   } else {
     s += `<p class="small muted">Ainda não há nenhum dia com 12 h do GMC-800 em casa.</p>`;
   }
   s += bsTodo(b);
-  s += `<div class="tb-foot">${b.state === "step" ? `<button type="button" class="btn small sug" id="btnBsStep">Mudei o aparelho de lugar em ${bsDay(b.stepDay)}</button>` : ""}${b.moved ? '<button type="button" class="btn small" id="btnBsUndo">Desfazer a marca</button>' : ""}<span class="small muted">Só dias em casa, sem chuva e sem medir objeto. Recalcula todo dia às 06:00.</span></div>`;
+  s += `<div class="tb-foot">${b.state === "step" ? `<button type="button" class="btn small sug" id="btnBsStep">Mudei o aparelho de lugar em ${bsDay(b.stepDay)}</button>` : ""}${b.moved ? '<button type="button" class="btn small" id="btnBsUndo">Desfazer a marca</button>' : ""}<span class="small muted">Só dias em casa e sem medir objeto. A chuva não tira o dia: a mediana do dia já ignora as horas em que ela sobe a leitura. Recalcula todo dia às 06:00.</span></div>`;
   card.innerHTML = s;
   // aviso informativo em Alertas, enquanto durar
   const n = $("slowNotice");
@@ -175,7 +177,7 @@ function bsHover(e) {
   else {
     t += `GMC-800 ${fmt(b.refUSv * d.gm / b.refGm, 3)} µSv/h (${fmt(d.gm / b.refGm * 100, 0)}%)`;
     if (d.rc > 0 && b.refRc > 0) t += ` · RC102 ${fmt(d.rc / b.refRc * 100, 0)}%`;
-    if (d.rain) t += " · chuva, fora da conta";
+    if (d.rain) t += " · choveu (conta igual)";
   }
   tip.textContent = t;
   tip.hidden = false;
@@ -323,10 +325,9 @@ function bsDemo(sc, moved) {
     if (sc === "amb" && i >= 84) { const f = (i - 84) / 35 * 0.15; gm += f; rc += f * 0.95; }
     if (sc === "apar" && i >= 80) gm += (i - 80) / 39 * 0.13;
     if (sc === "degrau" && i >= 92) gm += 0.095;
-    if (rain) { gm += 0.08 + r() * 0.12; rc += 0.08 + r() * 0.12; }
     const day = new Date(today); day.setDate(day.getDate() - (N - 1 - i));
     const no = sc === "pouco" && i < N - 25;
-    days.push({ day: day.getTime(), gm: no ? 0 : gm * 20, rc: no ? 0 : rc * 560, rain, valid: !no && !rain });
+    days.push({ day: day.getTime(), gm: no ? 0 : gm * 20, rc: no ? 0 : rc * 560, rain, valid: !no });
   }
   const at = new Date(); at.setHours(6, 0, 0, 0);
   const o = { at: at.getTime(), today: today.getTime(), moved: moved || 0, days, state: "na", left: 0, refN: 0, recN: 0, refGm: 0, recGm: 0, refRc: 0, recRc: 0, rise: 0, rcRise: 0, rcOk: false, above: 0, env: false, weeks: 0, stepDay: 0, stepPct: 0 };
