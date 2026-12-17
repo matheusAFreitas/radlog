@@ -2786,7 +2786,7 @@ dialog.why-dlg::backdrop { background: rgba(0, 0, 0, .45); }
 .bs-mv { stroke: var(--info, #7CC7FF); stroke-dasharray: 3 3; }
 .bs-mvl { font-size: 11px; fill: var(--info, #7CC7FF); }
 .bs-dot { fill: var(--accent); fill-opacity: .45; }
-.bs-rain { fill: none; stroke: var(--info, #7CC7FF); stroke-width: 1.2; }
+.bs-rainmk { fill: var(--info, #7CC7FF); }
 .bs-gm { fill: none; stroke: var(--accent); stroke-width: 2.4; stroke-linejoin: round; }
 .bs-rc { fill: none; stroke: var(--rc, #F472B6); stroke-width: 1.8; stroke-linejoin: round; }
 .bs-hv { stroke: var(--text); stroke-opacity: .35; }
@@ -2801,7 +2801,7 @@ dialog.why-dlg::backdrop { background: rgba(0, 0, 0, .45); }
 .bs-sw-gm { width: 16px; border-top: 2.4px solid var(--accent); }
 .bs-sw-dot { width: 7px; height: 7px; border-radius: 50%; background: color-mix(in srgb, var(--accent) 45%, transparent); }
 .bs-sw-rc { width: 16px; border-top: 2px solid var(--rc, #F472B6); }
-.bs-sw-rain { width: 8px; height: 8px; border-radius: 50%; border: 1.2px solid var(--info, #7CC7FF); }
+.bs-sw-rain { width: 3px; height: 8px; border-radius: 1.5px; background: var(--info, #7CC7FF); }
 .bs-sw-ref { width: 14px; height: 3px; background: #5D666E; }
 .bs-sw-rec { width: 14px; height: 3px; background: var(--text); }
 .bs-todo h3 { font-size: var(--fs-body, 14px); margin: 0 0 var(--space-1); font-weight: 600; }

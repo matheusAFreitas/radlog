@@ -180,3 +180,35 @@ func TestBgSlowPoisson(t *testing.T) {
 		}
 	}
 }
+
+// 3.0.2: o radar decide o dia quando cobriu metade dele; senão vale o modelo.
+func TestBgRainyDaysRadarWins(t *testing.T) {
+	a := &App{}
+	yes := true
+	a.rainDays = &rainDaysStore{V: rainDaysVersion, Days: map[string]RainDay{
+		"2026-12-01": {MM: 3.2, Hours: 24}, // modelo diz chuva, radar seco
+		"2026-12-02": {MM: 0.1, Hours: 24}, // modelo seco, radar chuva
+		"2026-12-03": {MM: 2.0, Hours: 24}, // radar pouco: vale o modelo
+	}}
+	a.radar = &radarStore{Covered: &yes, Points: map[int64]RadarPoint{}}
+	add := func(day string, n int, mmh float64) {
+		t0, _ := time.ParseInLocation("2006-01-02", day, time.Local)
+		for i := 0; i < n; i++ {
+			k := t0.Add(time.Duration(i) * radarEvery).Unix()
+			a.radar.Points[k] = RadarPoint{Time: k * 1000, MMh: mmh}
+		}
+	}
+	add("2026-12-01", 144, 0)
+	add("2026-12-02", 100, 0)
+	a.radar.Points[time.Date(2026, 12, 2, 15, 0, 0, 0, time.Local).Unix()] = RadarPoint{MMh: 6} // 1 mm em 10 min
+	add("2026-12-03", 20, 0)
+	r := a.rainyDaysLocked()
+	if r["2026-12-01"] || !r["2026-12-02"] || !r["2026-12-03"] {
+		t.Fatalf("chuva por dia: %v", r)
+	}
+	no := false
+	a.radar.Covered = &no
+	if r := a.rainyDaysLocked(); !r["2026-12-01"] || r["2026-12-02"] {
+		t.Fatalf("sem cobertura de radar vale o modelo: %v", r)
+	}
+}
