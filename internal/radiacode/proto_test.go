@@ -5,6 +5,7 @@ import (
 	"encoding/binary"
 	"encoding/hex"
 	"math"
+	"math/rand"
 	"testing"
 	"time"
 )
@@ -227,5 +228,47 @@ func TestDataBufOffscaleEvent(t *testing.T) {
 	e, c := recs[0].(Event), recs[1].(Event)
 	if !e.Offscale() || math.Abs(e.Rate-0.12*DoseScale) > 1e-3 || !c.Offscale() || c.Rate != 9000 {
 		t.Fatalf("eventos: %+v %+v", e, c)
+	}
+}
+
+// 19/12 (3.1.1): Perigo falso de 143 µSv/h no celular. O byte a mais do
+// firmware 4.15 (0) depois do RealTimeData parecia o começo do registro
+// seguinte quando a sequência virava de 255 para 0, e a leitura saía torta.
+func TestDataBufSeqWrapExtraByte(t *testing.T) {
+	rt := func(seq uint8, off int32, cps, usv float32) []byte {
+		b := le(seq, uint8(0), uint8(0), off, cps, usv/DoseScale, uint16(41), uint16(150), uint16(0x40), uint8(0))
+		return append(b, 0) // byte a mais do firmware 4.15
+	}
+	rng := rand.New(rand.NewSource(1))
+	for i := 0; i < 50000; i++ {
+		// hora em 10 ms desde a base: qualquer uma até ~7 dias, um registro por s
+		o := int32(rng.Intn(60_000_000))
+		if i%10 == 0 {
+			o &^= 0xff // byte baixo 0: mais um começo possível
+		}
+		var b []byte
+		b = append(b, rt(254, o, 12.5, 0.148)...)
+		b = append(b, rt(255, o+100, 12.3, 0.150)...)
+		if i%2 == 0 {
+			b = append(b, rt(0, o+200, float32(5+rng.Float64()*20), float32(0.05+rng.Float64()*0.25))...)
+		} else {
+			b = append(b, le(uint8(0), uint8(0), uint8(3), o+200, uint32(3165), float32(1.3e-5), uint16(4671), uint16(6026), uint16(0))...)
+		}
+		b = append(b, rt(1, o+300, 12.1, 0.147)...)
+		recs := decodeDataBuf(b, time.Unix(0, 0))
+		if len(recs) != 4 {
+			t.Fatalf("caso %d: %d registros: %+v", i, len(recs), recs)
+		}
+		for _, r := range recs {
+			if v, ok := r.(RealTime); ok && (v.DoseRate > 0.31 || v.DoseRate < 0.04 || v.CPS > 26 || v.CPS < 4) {
+				t.Fatalf("caso %d: leitura torta %+v", i, v)
+			}
+		}
+		if _, ok := recs[2].(Rare); i%2 == 1 && !ok {
+			t.Fatalf("caso %d: o RareData virou %T", i, recs[2])
+		}
+		if n := len(SplitDataBuf(b, time.Unix(0, 0))); n != 4 {
+			t.Fatalf("caso %d: SplitDataBuf com %d registros", i, n)
+		}
 	}
 }
