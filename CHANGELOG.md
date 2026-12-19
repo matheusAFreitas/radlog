@@ -1,5 +1,28 @@
 # Versões
 
+## 3.1.1
+- RC102: corrigida uma leitura falsa que podia disparar Perigo. O firmware
+  4.15 manda um byte a mais (0) depois de cada leitura ao vivo, e o app já
+  pulava esse byte. Mas quando a numeração dos registros do aparelho vira de
+  255 para 0, esse 0 parecia o começo do registro seguinte e o app lia tudo
+  1 byte torto: saía uma leitura com lixo, às vezes de dezenas a milhares de
+  µSv/h. Foi o que deu o Perigo de 143 µSv/h no celular em 19/12 (um ponto só,
+  que puxou a média daquele minuto para 2,61). Agora, quando há mais de um
+  começo possível, o app fica com o que tem a hora certa e continua a
+  sequência. Vale para o celular e para o PC (Bluetooth e USB).
+
+**English**
+- RC102: fixed a false reading that could trigger Danger. Firmware 4.15
+  sends one extra byte (0) after each live reading, and the app already
+  skipped it. But when the device's record numbering wraps from 255 to 0,
+  that 0 looked like the start of the next record and the app read
+  everything 1 byte off: out came a garbage reading, sometimes tens to
+  thousands of µSv/h. That's what gave the 143 µSv/h Danger on the phone on
+  19/12 (a single point, which pulled that minute's average up to 2.61). Now,
+  when there's more than one possible start, the app keeps the one with the
+  right time that continues the sequence. Applies to phone and PC (Bluetooth
+  and USB).
+
 ## 3.1.0
 - Celular: tocar num alerta da lista abre os detalhes dele. Mostra o nível, o
   aparelho, o começo, o fim e a duração (ou "agora", contando, se ainda vale),

@@ -61,8 +61,9 @@ func fieldSize(t byte) int {
 func SplitDataBuf(b []byte, base time.Time) []RawRec {
 	var out []RawRec
 	p, next, prev := 0, -1, 0
+	prevOff := int64(noOff)
 	for len(b)-p >= 7 {
-		if q := resync(b, p, next); q != p {
+		if q := resync(b, p, next, prevOff); q != p {
 			// bytes a mais entre registros: vão para o registro anterior
 			if n := len(out); n > 0 {
 				out[n-1].Data = b[prev:q]
@@ -133,7 +134,7 @@ func SplitDataBuf(b []byte, base time.Time) []RawRec {
 		}
 		r.Data = b[start:p]
 		out = append(out, r)
-		next, prev = (seq+1)%256, start
+		next, prev, prevOff = (seq+1)%256, start, int64(off)
 	}
 	return out
 }

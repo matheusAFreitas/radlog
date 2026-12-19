@@ -455,24 +455,141 @@ func EventName(id int) string {
 // resync: o firmware 4.15 manda um byte a mais depois do RealTimeData (que a
 // biblioteca aberta não conhece). Se o próximo registro não começa com a
 // sequência esperada, mas começa 1–3 bytes adiante, pula esses bytes.
-func resync(b []byte, p, next int) int {
-	if next < 0 || p >= len(b) || int(b[p]) == next {
+//
+// 19/12 (3.1.1): o byte a mais é 0. Quando a sequência vira de 255 para 0, ele
+// parece o começo do próximo registro e a leitura saía 1 byte torta: um
+// RealTimeData com lixo (deu Perigo falso de 143 µSv/h no celular). Com mais de
+// um começo possível, fica o que tem a hora perto da do registro anterior
+// (prevOff, em 10 ms; noOff = não sabe); depois, o que encadeia mais registros
+// na sequência certa pulando menos bytes; no empate, o mais adiante.
+func resync(b []byte, p, next int, prevOff int64) int {
+	if next < 0 || p >= len(b) {
 		return p
 	}
-	for k := 1; k <= 3 && p+k < len(b); k++ {
-		if int(b[p+k]) == next && p+k+2 < len(b) && b[p+k+1] <= 1 {
-			return p + k
+	var cands []int
+	for k := 0; k <= 3 && p+k < len(b); k++ {
+		if int(b[p+k]) != next {
+			continue
+		}
+		if k == 0 || (p+k+2 < len(b) && b[p+k+1] <= 1) {
+			cands = append(cands, p+k)
 		}
 	}
-	return p
+	switch len(cands) {
+	case 0:
+		return p
+	case 1:
+		return cands[0]
+	}
+	best, bestOK, bestN, bestSkip := cands[0], false, -1, 0
+	for _, c := range cands {
+		ok := offNear(b, c, prevOff)
+		n, skip := chainLen(b, c, next)
+		better := false
+		switch {
+		case ok != bestOK:
+			better = ok
+		case n != bestN:
+			better = n > bestN
+		default:
+			better = skip <= bestSkip
+		}
+		if better {
+			best, bestOK, bestN, bestSkip = c, ok, n, skip
+		}
+	}
+	return best
+}
+
+// noOff: a hora do registro anterior não é conhecida.
+const noOff = math.MinInt64
+
+// offNear: a hora do registro que começa em c fica entre 1 s antes e 1 h
+// depois da do anterior. Lido 1 byte torto, o número sai centenas de vezes
+// maior ou menor.
+func offNear(b []byte, c int, prevOff int64) bool {
+	if prevOff == noOff || len(b)-c < 7 {
+		return false
+	}
+	off := int64(int32(binary.LittleEndian.Uint32(b[c+3:])))
+	return off >= prevOff-100 && off <= prevOff+360000
+}
+
+// chainLen conta quantos registros seguidos, a partir de p, têm tamanho
+// conhecido e sequência certa (até o fim da resposta ou 16 registros) e
+// quantos bytes a mais teve de pular entre eles. Chegar exatamente ao fim vale
+// um a mais. Começo torto também encadeia, mas pulando mais bytes.
+func chainLen(b []byte, p, seq int) (n, skip int) {
+	for n < 16 {
+		if p == len(b) {
+			return n + 1, skip
+		}
+		if len(b)-p < 7 || int(b[p]) != seq {
+			return n, skip
+		}
+		sz, ok := recSize(b, p)
+		if !ok || p+sz > len(b) {
+			return n, skip
+		}
+		n++
+		p += sz
+		seq = (seq + 1) % 256
+		// o byte (ou bytes) a mais do firmware entre registros
+		for k := 1; k <= 3 && p < len(b) && int(b[p]) != seq; k++ {
+			if p+k < len(b) && int(b[p+k]) == seq {
+				p += k
+				skip += k
+				break
+			}
+		}
+	}
+	return n, skip
+}
+
+// recSize é o tamanho do registro (cabeçalho de 7 bytes incluído) que começa
+// em p; ok = false se o tipo é desconhecido.
+func recSize(b []byte, p int) (int, bool) {
+	if len(b)-p < 7 {
+		return 0, false
+	}
+	eid, gid := b[p+1], b[p+2]
+	body := b[p+7:]
+	switch {
+	case eid == 0 && gid == 7:
+		if len(body) < 4 {
+			return 0, false
+		}
+		if rateEvent(int(body[0])) {
+			return 7 + 10, true
+		}
+		return 7 + 4, true
+	case eid == 0:
+		f, ok := recFormats[[2]int{0, int(gid)}]
+		if !ok {
+			return 0, false
+		}
+		size := 0
+		for _, fd := range f.fields {
+			size += fieldSize(fd[len(fd)-1])
+		}
+		return 7 + size, true
+	case eid == 1:
+		sz, ok := blockSizes[int(gid)]
+		if !ok || len(body) < 6 {
+			return 0, false
+		}
+		return 7 + 6 + int(binary.LittleEndian.Uint16(body))*sz, true
+	}
+	return 0, false
 }
 
 func decodeDataBuf(b []byte, base time.Time) []Record {
 	r := &buf{b: b}
 	var out []Record
 	next := -1
+	prevOff := int64(noOff)
 	for r.left() >= 7 {
-		r.p = resync(r.b, r.p, next)
+		r.p = resync(r.b, r.p, next, prevOff)
 		if r.left() < 7 {
 			break
 		}
@@ -485,6 +602,7 @@ func decodeDataBuf(b []byte, base time.Time) []Record {
 			break // pulo na sequência: o resto não é confiável
 		}
 		next = (int(seq) + 1) % 256
+		prevOff = int64(off)
 		var err error
 		switch {
 		case eid == 0 && gid == 0:
