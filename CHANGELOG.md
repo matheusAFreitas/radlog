@@ -1,5 +1,27 @@
 # Versões
 
+## 3.1.0
+- Celular: tocar num alerta da lista abre os detalhes dele. Mostra o nível, o
+  aparelho, o começo, o fim e a duração (ou "agora", contando, se ainda vale),
+  o pico com a hora, a dose recebida no trecho, o fundo de casa e quantas
+  vezes o pico passou dele, o gráfico das leituras em volta do alerta (a
+  leitura ao vivo de cada segundo quando houver, o valor de cada minuto, o
+  trecho do alerta pintado e a linha do limite), onde o aparelho estava, o
+  limite e o mínimo e a média no trecho. São as mesmas leituras que o PC
+  mostra no detalhe do alerta, sem recalcular nada. O botão voltar do
+  Android fecha os detalhes.
+
+**English**
+- Phone: tapping an alert in the list opens its details. It shows the level,
+  the device, the start, end and duration (or "now", counting, if it's still
+  on), the peak with its time, the dose received during the alert, the home
+  background and how many times the peak was above it, a chart of the
+  readings around the alert (the live reading of each second when there is
+  one, each minute's value, the alert shaded and the limit line), where the
+  device was, the limit, and the minimum and average during the alert. These
+  are the same readings the PC shows in the alert detail, with nothing
+  recalculated. Android's back button closes the details.
+
 ## 3.0.2
 - Fundo de casa: a chuva não tira mais o dia da conta. Antes, o dia saía
   quando o modelo do tempo dava 0,5 mm ou mais, e na época das chuvas ele
