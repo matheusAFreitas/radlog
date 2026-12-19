@@ -21,7 +21,7 @@ window.__rl = {
     if (res && res.e) w.reject(new Error(res.e)); else w.resolve(res ? res.r : null);
   },
   event(name, data) { (evHandlers[name] || []).forEach((f) => { try { f(data); } catch (e) { console.error(e); } }); },
-  back() { if (!$("sheet").hidden) closeSheet(); else if (state.rcView === "espectro") spClose(); else if (state.rcView === "medir") mdClose(); else if (state.rcView) { state.rcView = ""; render(); } else if (state.tab !== "agora") go("agora"); else nat("exit"); },
+  back() { if (!$("sheet").hidden) closeSheet(); else if (state.rcView === "espectro") spClose(); else if (state.rcView === "medir") mdClose(); else if (state.rcView) { state.rcView = ""; render(); } else if (state.alertView) adClose(); else if (state.tab !== "agora") go("agora"); else nat("exit"); },
 };
 const on = (name, f) => (evHandlers[name] = evHandlers[name] || []).push(f);
 function call(method, ...args) {
@@ -125,6 +125,8 @@ function renderBand() {
 
 function go(tab) {
   if (state.rcView && tab !== "rc102") { clearInterval(sp.timer); sp.timer = 0; state.rcView = ""; }
+  if (state.alertView && tab !== "alertas") { clearInterval(ad.timer); ad.timer = 0; state.alertView = ""; }
+  if (tab === "alertas" && state.tab === "alertas" && state.alertView) { adClose(); return; }
   state.tab = tab;
   if (tab === "rc102") state.rcUnitAsk = false; // relê a unidade do aparelho (pode ter mudado nele)
   document.querySelectorAll(".nav button").forEach((b) => b.classList.toggle("on", b.dataset.tab === tab));
@@ -149,7 +151,7 @@ function render() {
   $("nav").hidden = !state.paired;
   const m = $("main");
   if (!state.paired) m.innerHTML = firstRun();
-  else if (state.tab === "alertas") m.innerHTML = alertas();
+  else if (state.tab === "alertas") m.innerHTML = state.alertView && ad.ev ? alertaDet() : alertas();
   else if (state.tab === "ajustes") m.innerHTML = ajustes();
   else if (state.tab === "rc102") m.innerHTML = state.rcView === "espectro" ? espectro() : state.rcView === "medir" ? medir() : state.rcView === "sgram" ? sgram() : rc102();
   else m.innerHTML = agora();
@@ -839,7 +841,7 @@ function episodes(list) {
     const ended = ms.every((x) => x.end || x.active);
     return Object.assign({}, top, {
       time: ms[0].time, end: active || !ended ? 0 : Math.max(...ms.map((x) => x.end)), active,
-      peak: pk.peak, peakUSv: pk.peakUSv, endReason: g.endReason,
+      peak: pk.peak, peakUSv: pk.peakUSv, peakAt: pk.peakAt, endReason: g.endReason,
     });
   }).sort((x, y) => y.time - x.time);
 }
@@ -853,10 +855,156 @@ function alertas() {
     const dev = e.device === "radiacode" ? "RC102" : "GMC-800";
     const peak = e.device === "radiacode" ? e.peak : e.peakUSv;
     const dur = e.end ? Math.max(1, Math.round((e.end - e.time) / 60000)) : 0;
-    h += `<div class="ev"><svg viewBox="0 0 16 16" fill="${COL[lv]}">${SH[lv]}</svg><span class="t">${esc(LBL()[lv])} · ${dev}${e.active ? ` <b style="color:${COL[lv]}">${esc(T("agora"))}</b>` : ""}</span><span class="r">${when(e.time)}</span>`
-      + `<span class="s">${peak ? esc(T("pico {0} µSv/h", usv(peak))) : ""}${dur ? " · " + esc(T("{0} min", dur)) : ""}${e.endReason ? " · " + esc(T(e.endReason)) : ""}</span></div>`;
+    h += `<button class="ev" data-al="${esc(e.id)}"><svg viewBox="0 0 16 16" fill="${COL[lv]}">${SH[lv]}</svg><span class="t">${esc(LBL()[lv])} · ${dev}${e.active ? ` <b style="color:${COL[lv]}">${esc(T("agora"))}</b>` : ""}</span><span class="r">${when(e.time)}</span>`
+      + `<span class="s">${peak ? esc(T("pico {0} µSv/h", usv(peak))) : ""}${dur ? " · " + esc(T("{0} min", dur)) : ""}${e.endReason ? " · " + esc(T(e.endReason)) : ""}</span></button>`;
   }
   return h + "</div>";
+}
+
+// ---------------- Detalhes do alerta (3.1.0) ----------------
+// tocar num alerta da lista abre os detalhes: quando foi, pico, dose no trecho,
+// quantas vezes o fundo de casa, as leituras em volta (as mesmas do detalhe do
+// alerta no PC, GetAlertDetail) e onde você estava. Só mostra o que está
+// gravado: não recalcula nem filtra leitura nenhuma.
+const ad = { ev: null, d: null, err: "", seq: 0, timer: 0 };
+function adOpen(id) {
+  const ev = episodes(state.events.filter((e) => e.kind === "alerta")).find((e) => String(e.id) === String(id));
+  if (!ev) return;
+  ad.ev = ev; ad.d = null; ad.err = "";
+  state.alertView = String(id);
+  render();
+  $("main").scrollTop = 0;
+  adLoad();
+  clearInterval(ad.timer);
+  // alerta ainda valendo: as leituras andam a cada 5 s
+  ad.timer = setInterval(() => { if (state.alertView && ad.ev && ad.ev.active) { loadEvents(); adLoad(); } }, 5000);
+}
+function adClose() { clearInterval(ad.timer); ad.timer = 0; state.alertView = ""; ad.ev = null; ad.d = null; render(); }
+async function adLoad() {
+  const my = ++ad.seq, id = ad.ev && ad.ev.id;
+  let d = null, err = "";
+  try { d = await call("GetAlertDetail", id); } catch (e) { err = errText(e); }
+  if (my !== ad.seq || !state.alertView) return;
+  ad.d = d; ad.err = err;
+  adRender();
+}
+// redesenha a tela do alerta, mas não com o dedo na tela (o toque se perderia)
+function adRender() {
+  if (!state.alertView || state.tab !== "alertas" || !$("sheet").hidden) return;
+  if (touching) { clearTimeout(adRender.t); adRender.t = setTimeout(adRender, 250); return; }
+  render();
+}
+
+// µSv recebidos entre a e b: soma taxa × tempo. Com os segundos (até 10 s
+// entre um e outro); senão, o valor de cada minuto na parte dele que cai no
+// trecho. null = sem leitura no trecho.
+function adDose(d, a, b) {
+  const secs = (d.seconds || []).filter((p) => p.t >= a && p.t <= b);
+  // os segundos chegam afinados (o maior de cada grupo) acima de 1500 pontos:
+  // aí a soma pelos segundos sairia maior; usa os minutos
+  if (secs.length > 1 && secs.length < 1500 && d.detailed) {
+    let s = 0;
+    for (let i = 1; i < secs.length; i++) {
+      const dt = secs[i].t - secs[i - 1].t;
+      if (dt > 0 && dt <= 10e3) s += ((secs[i].cpm + secs[i - 1].cpm) / 2) * (dt / 3600e3);
+    }
+    return s;
+  }
+  let s = 0, any = false;
+  for (const p of d.minutes || []) {
+    const ov = Math.min(b, p.t + 60e3) - Math.max(a, p.t);
+    if (ov > 0) { s += p.cpm * (ov / 3600e3); any = true; }
+  }
+  return any ? s : null;
+}
+
+// onde estava o aparelho do alerta (trechos "fora de casa")
+function adWhere(e) {
+  const rc = e.device === "radiacode";
+  const p = (state.periods || []).find((x) => e.time >= x.from && (!x.to || e.time < x.to));
+  if (!p) return T("em casa");
+  const loc = rc ? p.radiacode : p.gmc;
+  const s = loc === "casa" ? T("em casa (você estava fora)") : T("fora de casa, com você");
+  return p.name ? s + " · " + p.name : s;
+}
+
+function adChart(d, e, col) {
+  const W = 300, H = 110, L = 0;
+  const secs = d.seconds || [], mins = d.minutes || [];
+  const t0 = d.from, t1 = Math.max(d.to, t0 + 60e3);
+  if (!secs.length && !mins.length) return `<div class="empty">${esc(T("Sem leituras gravadas em volta do alerta."))}</div>`;
+  const peakV = e.device === "radiacode" ? e.peak : e.peakUSv || 0;
+  let top = Math.max(d.limit || 0, peakV || 0);
+  for (const p of secs) top = Math.max(top, p.cpm);
+  for (const p of mins) top = Math.max(top, p.cpm);
+  top = top * 1.12 || 1;
+  const x = (t) => L + Math.max(0, Math.min(W - L, ((t - t0) / (t1 - t0)) * (W - L)));
+  const y = (v) => H - 2 - (Math.min(top, Math.max(0, v)) / top) * (H - 6);
+  let g = "";
+  for (let i = 0; i <= 2; i++) { const gy = (y(top * i / 2)).toFixed(1); g += `<line x1="0" x2="${W}" y1="${gy}" y2="${gy}" stroke="#232A31"/>`; }
+  const xa = x(e.time), xb = x(d.end);
+  g += `<rect x="${xa.toFixed(1)}" y="0" width="${Math.max(1.5, xb - xa).toFixed(1)}" height="${H}" fill="${col}" fill-opacity=".13"/>`;
+  if (d.limit) { const yl = y(d.limit).toFixed(1); g += `<line x1="0" x2="${W}" y1="${yl}" y2="${yl}" stroke="${col}" stroke-dasharray="4 4" opacity=".8"/>`; }
+  const stroke = e.device === "radiacode" ? "#F472B6" : "#5EC8F2";
+  if (mins.length) {
+    let p1 = "";
+    mins.forEach((p, i) => {
+      const a = x(Math.max(p.t, t0)), b = x(p.t + 60e3), yy = y(p.cpm).toFixed(1);
+      p1 += `${i && mins[i - 1].t + 60e3 === p.t ? "L" : "M"}${a.toFixed(1)} ${yy}L${b.toFixed(1)} ${yy}`;
+    });
+    g += secs.length ? `<path d="${p1}" fill="none" stroke="#8C969E" stroke-opacity=".55" stroke-width="1.3"/>` : `<path d="${p1}" fill="none" stroke="${stroke}" stroke-width="1.8"/>`;
+  }
+  if (secs.length > 1) {
+    const p2 = secs.map((p, i) => (i && p.t - secs[i - 1].t <= 10e3 ? "L" : "M") + `${x(p.t).toFixed(1)} ${y(p.cpm).toFixed(1)}`).join("");
+    g += `<path d="${p2}" fill="none" stroke="${stroke}" stroke-width="1.5" stroke-linejoin="round"/>`;
+  }
+  if (peakV && e.peakAt) g += `<circle cx="${x(e.peakAt).toFixed(1)}" cy="${y(peakV).toFixed(1)}" r="3.2" fill="${col}"/>`;
+  const fmtT = t1 - t0 <= 20 * 60e3 ? (t) => hhmm(t) + ":" + pad(new Date(t).getSeconds()) : hhmm;
+  const ylab = `<div class="adY"><span>${usv(top)}</span><span>${usv(top / 2)}</span><span>0</span></div>`;
+  return `<div class="adPlot">${ylab}<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="${esc(T("Leituras em volta do alerta"))}">${g}</svg></div>`
+    + `<div class="ax"><span>${fmtT(t0)}</span><span>${fmtT((t0 + t1) / 2)}</span><span>${fmtT(t1)}</span></div>`
+    + `<div class="adKey"><span><i style="border-color:${stroke}"></i>${esc(secs.length > 1 ? T("leitura ao vivo (µSv/h)") : T("valor do minuto (µSv/h)"))}</span>`
+    + (secs.length > 1 && mins.length ? `<span><i style="border-color:#8C969E"></i>${esc(T("valor do minuto"))}</span>` : "")
+    + (d.limit ? `<span><i style="border-color:${col};border-top-style:dashed"></i>${esc(T("limite {0}", usv(d.limit)))}</span>` : "")
+    + `<span><b style="background:${col}"></b>${esc(T("alerta"))}</span></div>`;
+}
+
+function alertaDet() {
+  const e = ad.ev, d = ad.d;
+  const lv = lvlOf(e), col = COL[lv];
+  const rc = e.device === "radiacode";
+  const dev = rc ? "RC102" : "GMC-800";
+  let h = `<div class="subhead"><button id="adBack" aria-label="${esc(T("Voltar"))}">‹</button><b>${esc(T("Alerta"))}</b></div>`;
+  const end = e.active ? Date.now() : e.end || (d && d.end) || 0;
+  const dur = end ? Math.max(1, Math.round((end - e.time) / 60000)) : 0;
+  const day = sameDay(e.time, Date.now()) ? T("hoje") : ddmm(e.time);
+  const span = e.active ? T("{0} desde {1} · {2} min", day, hhmm(e.time), dur) : end ? T("{0} {1}–{2} · {3} min", day, hhmm(e.time), hhmm(end), dur) : `${day} ${hhmm(e.time)}`;
+  h += `<div class="adHead"><svg viewBox="0 0 16 16" fill="${col}">${SH[lv]}</svg><div><b>${esc(LBL()[lv])} · ${dev}${e.active ? ` <span style="color:${col}">${esc(T("agora"))}</span>` : ""}</b><span class="small mono">${esc(span)}</span></div></div>`;
+  if (!d) return h + `<div class="empty">${esc(ad.err || T("carregando…"))}</div>`;
+  const de = d.event || e;
+  const peakV = rc ? e.peak : e.peakUSv || de.peakUSv || 0;
+  const peakAt = e.peakAt || de.peakAt || 0;
+  const dose = adDose(d, e.time, end || d.end);
+  const bg = rc ? ((state.rc && state.rc.stats) || {}).bgUSv : 0;
+  h += `<div class="three">`
+    + `<div class="card"><span class="k">${esc(T("Pico"))}</span><span class="v" style="color:${col}">${peakV ? usv(peakV) : "—"}</span><span class="d">${peakV ? esc(peakAt ? T("µSv/h às {0}", hhmm(peakAt)) : "µSv/h") : "&nbsp;"}</span></div>`
+    + `<div class="card"><span class="k">${esc(T("Dose no trecho"))}</span><span class="v">${dose != null ? fmt(dose, dose < 0.1 ? 3 : dose < 10 ? 2 : 1) : "—"}</span><span class="d">µSv</span></div>`
+    + `<div class="card"><span class="k">${esc(T("Casa"))}</span><span class="v">${bg > 0 ? usv(bg) : "—"}</span><span class="d">${bg > 0 && peakV ? esc(T("µSv/h · pico {0}×", fmt(peakV / bg, peakV / bg < 10 ? 1 : 0))) : "µSv/h"}</span></div>`
+    + `</div>`;
+  h += `<div class="card"><span class="k">${esc(T("Leituras em volta do alerta"))}</span>${adChart(d, e, col)}</div>`;
+  const ep = d.episode;
+  const kv = (k, v) => `<div class="kv"><span>${esc(k)}</span><span>${esc(v)}</span></div>`;
+  let rows = kv(T("Onde"), adWhere(e));
+  if (d.limit) rows += kv(T("Limite"), usv(d.limit) + " µSv/h");
+  if (ep && ep.n) rows += kv(T("Mínimo e média no trecho"), `${usv(ep.min)} · ${usv(ep.mean)} µSv/h`);
+  if (e.endReason) rows += kv(T("Terminou porque"), T(e.endReason));
+  h += `<div class="card">${rows}</div>`;
+  const notes = [];
+  if (!(d.seconds || []).length) notes.push(T("Só há o valor de cada minuto deste alerta."));
+  else if (!d.detailed) notes.push(T("A leitura ao vivo não cobre o alerta inteiro: no resto vale o valor do minuto."));
+  if (ep && ep.alerts > 1) notes.push(T("Faz parte de um episódio de {0} alertas, {1}–{2}.", ep.alerts, hhmm(ep.from), hhmm(ep.to)));
+  if (notes.length) h += `<div class="small">${notes.map(esc).join(" ")}</div>`;
+  return h;
 }
 
 // ---------------- Ajustes ----------------
@@ -1232,6 +1380,8 @@ function bind() {
   document.querySelectorAll("[data-ask]").forEach((b) => (b.onclick = async () => { state.perms = await nat(b.dataset.ask); if (b.dataset.ask === "askBattery") setTimeout(loadPerms, 1500); render(); }));
   document.querySelectorAll("[data-dev]").forEach((b) => (b.onclick = () => { state.pick = b.dataset.dev; render(); }));
   document.querySelectorAll("[data-span]").forEach((b) => (b.onclick = () => { state.span = b.dataset.span; loadChart(); }));
+  document.querySelectorAll("[data-al]").forEach((b) => (b.onclick = () => adOpen(b.dataset.al)));
+  q("adBack", adClose);
   q("bScan", doScan);
   q("bPair", doPair);
   q("bBtOn", () => nat("openBluetooth"));
@@ -1277,7 +1427,17 @@ async function loadChart() {
   if (state.tab === "agora" && state.paired) render();
 }
 async function loadPeriods() { try { state.periods = await call("GetPeriods"); } catch (e) { state.periods = []; } }
-async function loadEvents() { try { state.events = (await call("GetEvents", "alerta")) || []; } catch (e) { state.events = []; } if (state.tab === "alertas") render(); }
+async function loadEvents() {
+  try { state.events = (await call("GetEvents", "alerta")) || []; } catch (e) { state.events = []; }
+  if (state.alertView) {
+    // o episódio pode trocar de id quando sobe de nível: acha pelo começo
+    const eps = episodes(state.events.filter((e) => e.kind === "alerta"));
+    const ev = eps.find((e) => String(e.id) === state.alertView) || (ad.ev && eps.find((e) => e.time === ad.ev.time && (e.device || "") === (ad.ev.device || "")));
+    if (ev) { ad.ev = ev; state.alertView = String(ev.id); }
+  }
+  if (state.alertView) adRender();
+  else if (state.tab === "alertas") render();
+}
 async function loadPerms() { try { state.perms = await nat("perms"); } catch (e) { /* fora do Android */ } render(); }
 async function loadSettings() {
   try { state.settings = await call("GetSettings"); } catch (e) { /* */ }
@@ -1369,9 +1529,9 @@ const mock = (() => {
   }
   const chart = { from, to: now, times, rc: rcs };
   const events = [
-    { kind: "alerta", level: "alarme", device: "radiacode", time: now - 3 * 60e3, peak: 0.78, active: scene === "alarme" },
-    { kind: "alerta", level: "atencao", device: "radiacode", time: now - 26 * 3600e3, end: now - 26 * 3600e3 + 7 * 60e3, peak: 0.31 },
-    { kind: "alerta", level: "atencao", device: "", time: now - 50 * 3600e3, end: now - 50 * 3600e3 + 3 * 60e3, peakUSv: 0.27 },
+    { id: 3, kind: "alerta", level: "alarme", device: "radiacode", time: now - 3 * 60e3, peak: 0.78, peakAt: now - 2 * 60e3, active: scene === "alarme", end: scene === "alarme" ? 0 : now - 60e3 },
+    { id: 2, kind: "alerta", level: "atencao", device: "radiacode", time: now - 26 * 3600e3, end: now - 26 * 3600e3 + 7 * 60e3, peak: 0.31, peakAt: now - 26 * 3600e3 + 3 * 60e3 },
+    { id: 1, kind: "alerta", level: "atencao", device: "", time: now - 50 * 3600e3, end: now - 50 * 3600e3 + 3 * 60e3, peak: 52, peakUSv: 0.27, peakAt: now - 50 * 3600e3 + 60e3 },
   ];
   const settings = { alarmSound: "sirene", lang: qs.get("lang") || "pt", levels: { snoozeMin: 5 } };
   const where = scene === "fora" ? { open: { from: now - 2.5 * 3600e3 }, since: now - 2.5 * 3600e3, radiacode: "comigo", gmc: "casa" } : { open: null };
@@ -1396,6 +1556,19 @@ const mock = (() => {
         case "GetRadiacode": case "ReconnectRadiacode": return ok(rc);
         case "GetChart": return ok(chart);
         case "GetEvents": return ok(events);
+        case "GetAlertDetail": {
+          // leituras de mentira em volta do alerta: fundo, sobe, pico e volta
+          const e = events.find((x) => x.id === arguments[1][0]);
+          if (!e) return Promise.reject(new Error("alerta não encontrado"));
+          const rcd = e.device === "radiacode", end = e.active ? now : e.end, pad2 = Math.min(Math.max((end - e.time) / 4, 120e3), 1800e3);
+          const from = e.time - pad2, to = Math.min(now, end + pad2), pk = rcd ? e.peak : e.peakUSv;
+          const lvl2 = (t) => (t >= e.time && t <= end ? pk * (0.55 + 0.45 * Math.exp(-(((t - e.peakAt) / 50e3) ** 2))) : 0.11);
+          const seconds = [], minutes = [];
+          if (rcd) for (let t = from; t < to; t += 2000) seconds.push({ t, cpm: lvl2(t) * (1 + (r() - 0.5) * 0.15) });
+          for (let t = Math.floor(from / 60e3) * 60e3; t < to; t += 60e3) minutes.push({ t, cpm: lvl2(t + 30e3) });
+          return ok({ event: e, from, to, end, seconds, minutes, limit: e.level === "alarme" ? 0.56 : 0.25, detailed: rcd, device: rcd ? "radiacode" : "", unit: rcd ? "" : "usv",
+            episode: { from: e.time, to: end, alerts: 1, n: rcd ? seconds.length : minutes.length, min: 0.3, mean: pk * 0.7 } });
+        }
         case "GetSettings": return ok(settings);
         case "GetCloud": return ok(cloud);
         case "GetWhereabouts": return ok(where);
