@@ -7,6 +7,7 @@ func CloudLogin() (app.CloudInfo, error)
 func CloudLoginWait() (*app.CloudLoginDone, error)
 func CloudOpen(string) (app.CloudInfo, error)
 func CloudSyncNow() (app.CloudInfo, error)
+func GetAlertDetail(int64) (app.AlertDetail, error)
 func GetChart(string) (app.Chart, error)
 func GetCloud() (app.CloudInfo)
 func GetEvents(string) ([]app.Event)
@@ -32,6 +33,9 @@ func StartMeasure(app.MeasureOpts) (app.MeasureState, error)
 func StartMeasurePhase(string, int, string) (app.MeasureState, error)
 func StopMeasure() (app.MeasureState)
 func UndoRcSettings() (app.RcSettings, error)
+type app.AlertDetail {event app.Event; from int64; to int64; end int64; seconds []app.AlertPoint; minutes []app.AlertPoint; limit float64; attention float64; alarm float64; danger float64; detailed bool; device string; episode *app.AlertEp; unit string; limitCPM float64}
+type app.AlertEp {from int64; to int64; level string; alerts int; peak float64; breaks []app.alertBreak; endReason string; n int; src string; min float64; mean float64; median float64; max float64}
+type app.AlertPoint {t int64; cpm float64}
 type app.BqCheck {text string; ok bool}
 type app.BqEstimate {ok bool; bq float64; lo float64; hi float64; group string; gamma float64; checks []app.BqCheck; missing string}
 type app.Chart {from int64; to int64; stepMs int64; times []int64; values []*float64; avg *float64; min *float64; max *float64; usv []*float64; avgUSv *float64; minUSv *float64; maxUSv *float64; attentionCPM int; attentionUSv float64; alarmCPM int; alarmUSv float64; dangerCPM int; dangerUSv float64; peaks []app.ChartPeak; fineAlertsOnly bool; rc []*float64; rcAvg *float64; rcCPM []*float64; rcAvgCPM *float64}
@@ -72,6 +76,7 @@ type app.Settings {port string; portUsb string; autoConnect bool; alarmEnabled b
 type app.ShieldCut {material string; beforeUSv float64; beforeErr float64; afterUSv float64; afterErr float64; cut float64; cutErr float64; seen bool; title string; text string; beforeSecs int; afterSecs int}
 type app.SpecPeak {group string; nuclide string; kev float64; net float64; sigma float64; center float64; cont float64; half float64; side float64; level string}
 type app.Whereabouts {gmc string; radiacode string; normal bool; personal string; home string; since int64; notHome bool; open *app.Period; live map[string]app.DevLive}
+type app.alertBreak {from int64; to int64; reason string}
 type levels.Levels {attentionCPM int; dangerCPM int; attentionUSv float64; dangerUSv float64; snoozeMin int; satMaxUSv float64; satDropUSv float64; satHoldSec int; rcSatUSv float64; deadTimeOn bool; deadTimeUs float64}
 type radiacode.AlarmLimits {CountRate1 float64; CountRate2 float64; DoseRate1 float64; DoseRate2 float64; Dose1 float64; Dose2 float64; ShowSv bool; ShowCPM bool}
 type radiacode.BLEDevice {address string; name string; rssi int; paired bool}

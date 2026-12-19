@@ -21,6 +21,7 @@ var MobileMethods = []string{
 	"CloudLoginWait",
 	"CloudOpen",
 	"CloudSyncNow",
+	"GetAlertDetail",
 	"GetChart",
 	"GetCloud",
 	"GetEvents",
