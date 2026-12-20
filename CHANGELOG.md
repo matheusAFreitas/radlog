@@ -1,5 +1,51 @@
 # Versões
 
+## 3.2.0
+- Celular repaginado (as telas do app no Android falam a mesma língua do PC):
+  - Agora: o trifólio do PC, com a forma do nível no meio, e o número grande
+    ao lado. Dose de hoje, pico e fundo de casa numa faixa só. O gráfico ganhou
+    área, grade, números no eixo e a linha de atenção (e a de alarme quando
+    passa dela). A bateria do RC102 foi para a pílula do topo. "Soltar o
+    RC102" ficou num botão menor embaixo de "Saí de casa".
+  - Alarme: a faixa laranja fica no lugar do cabeçalho, sem empurrar a tela,
+    e não repete o número, que já está grande logo embaixo.
+  - RC102: as quatro telas (Espectro, Espectrograma, Medir objeto e
+    Configurar) viraram botões com ícone; o acumulado do aparelho numa linha
+    curta; bateria, temperatura e firmware numa linha, com Reconectar e
+    Soltar juntos.
+  - Alertas: separados por dia (Hoje, Ontem, 12/12) e com filtro por
+    aparelho (Todos, RC102, GMC-800). O alerta que ainda está valendo fica
+    em cima, com contorno e "agora"; os outros mostram começo e fim.
+  - Ajustes: seções com ícone e o valor de cada ajuste à direita;
+    "Sincronizar" virou botão na linha da nuvem. A seção Aparelho saiu
+    (Soltar e Reconectar estão no Agora e na aba RC102) e "Esquecer o RC102"
+    foi para o fim, em vermelho.
+  - O topo diz em que aba você está.
+
+**English**
+- Phone redesign (the Android screens now speak the same language as the PC):
+  - Now: the PC's trefoil, with the level's shape in the middle, and the big
+    number beside it. Today's dose, peak and home background in a single
+    strip. The chart got a filled area, a grid, axis numbers and the caution
+    line (and the alarm line once it's crossed). The RC102 battery moved to
+    the pill at the top. "Release the RC102" is now a smaller button under
+    "I left home".
+  - Alarm: the orange band takes the header's place instead of pushing the
+    screen down, and doesn't repeat the number, which is already big right
+    below.
+  - RC102: the four screens (Spectrum, Spectrogram, Measure an object and
+    Configure) became buttons with icons; the device's accumulated dose in a
+    short line; battery, temperature and firmware in one line, with Reconnect
+    and Release together.
+  - Alerts: grouped by day (Today, Yesterday, 12/12) with a device filter
+    (All, RC102, GMC-800). An alert that is still going stays on top, outlined
+    and marked "now"; the others show start and end.
+  - Settings: sections with icons and each setting's value on the right;
+    "Sync" is a button on the cloud row. The Device section is gone (Release
+    and Reconnect are on Now and the RC102 tab) and "Forget the RC102" moved
+    to the end, in red.
+  - The top bar says which tab you're on.
+
 ## 3.1.2
 - Alertas: botão "Falso positivo" para o alerta que não foi radiação (uma
   leitura errada do aparelho, como o Perigo de 143 µSv/h de 19/12). Fica no

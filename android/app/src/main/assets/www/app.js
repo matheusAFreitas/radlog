@@ -102,12 +102,19 @@ function toast(msg, btn, fn) {
 const errText = (e) => (e && e.message) || String(e);
 
 // ---------------- cabeçalho, faixa e navegação ----------------
+// 3.2.0: o topo diz em que aba você está (o logo fica só no Agora); a pílula
+// leva a bateria do RC102, que saiu do pé do Agora; em Ajustes ela some
+const TITLES = () => ({ agora: "RadLog", rc102: "Radiacode 102", alertas: T("Alertas"), ajustes: T("Ajustes") });
 function renderConn() {
   const rc = state.rc, el = $("conn");
+  const tab = state.paired ? state.tab : "agora";
+  $("ttl").textContent = TITLES()[tab] || "RadLog";
+  $("lg").style.display = tab === "agora" ? "" : "none";
+  el.hidden = tab === "ajustes";
   let cls = "", txt = "";
   if (!state.paired) { cls = "off"; txt = T("Radiacode 102"); }
   else if (isOff(rc)) { cls = "off"; txt = T("RC102 com o PC"); }
-  else if (rc && rc.state === "conectado") txt = T("RC102 · Bluetooth");
+  else if (rc && rc.state === "conectado") txt = tab === "rc102" ? T("Bluetooth") : rc.battery > 0 ? T("RC102 · BT · {0}%", fmt(rc.battery, 0)) : T("RC102 · Bluetooth");
   else if (rc && rc.state === "erro") { cls = "err"; txt = T("RC102 · erro"); }
   else { cls = "wait"; txt = rc && rc.state === "conectando" ? T("Conectando…") : T("Procurando…"); }
   el.className = "conn " + cls;
@@ -116,12 +123,15 @@ function renderConn() {
 
 function renderBand() {
   const b = $("band"), a = state.alarm, rc = state.rc;
-  if (!a.sev || !rc) { b.hidden = true; return; }
+  // a faixa fica no lugar do cabeçalho (não empurra a tela) e não repete o
+  // número, que já está grande logo embaixo (3.2.0)
+  if (!a.sev || !rc) { b.hidden = true; $("top").hidden = false; return; }
+  $("top").hidden = true;
   const perigo = a.sev === "perigo";
   const lim = (rc.limits || {})[perigo ? "danger" : "alarm"];
   b.className = "band " + a.sev;
   b.innerHTML = `<svg viewBox="0 0 16 16" fill="currentColor">${SH[a.sev]}</svg>`
-    + `<b>${esc(perigo ? T("Perigo no RC102") : T("Alarme no RC102"))} <span class="bv">${usv(rc.usvh)} µSv/h</span></b>`
+    + `<b>${esc(perigo ? T("Perigo no RC102") : T("Alarme no RC102"))}</b>`
     + `<span class="bm">${esc(T("Afaste-se."))}</span>`
     + `<div class="ba"><button id="bWhat">${esc(T("O que fazer"))}</button><button class="s" id="bSil">${esc(a.quiet ? (perigo ? T("Silenciado") : T("Tocar de novo")) : T("Silenciar"))}</button></div>`;
   b.hidden = false;
@@ -165,17 +175,21 @@ function render() {
 }
 
 // ---------------- Agora ----------------
-// o número cabe dentro do círculo (~104 de 200 úteis; a fonte mono tem 0,6 em
-// por letra); o tamanho sai em fração do medidor, que encolhe na tela pequena
-const dialSize = (v) => Math.max(18, Math.min(34, Math.floor(104 / (String(v).length * 0.6))));
+// 3.2.0: o trifólio do PC (a forma do nível no meio) com o número ao lado,
+// grande; embaixo a cor e o nome do nível e quantas vezes o fundo de casa
+function trefoil(lv) {
+  const c = COL[lv] || COL.off;
+  const mid = lv === "off" ? `<circle cx="24" cy="24" r="4.4" fill="${c}"/>`
+    : `<g transform="translate(18.5 18.5) scale(.6875)" fill="${c}">${SH[lv]}</g>`;
+  return `<svg class="tf" viewBox="0 0 48 48" aria-hidden="true"><path d="${ARCS}" fill="none" stroke="${c}" stroke-width="5.5" stroke-linecap="round"/><circle cx="24" cy="24" r="9.4" fill="none" stroke="#2A3136" stroke-width="2.4"/>${mid}</svg>`;
+}
 
-function dial(v, lv, sub) {
+function hero(v, lv, sub) {
   const c = COL[lv] || COL.off;
   const lvl = lv === "off"
-    ? `<span class="lvl" style="color:#8C969E">${esc(state.rc && state.rc.lastT ? T("última leitura às {0}", when(state.rc.lastT)) : T("sem leitura ainda"))}</span>`
-    : `<span class="lvl" style="color:${c}"><svg viewBox="0 0 16 16" fill="${c}">${SH[lv]}</svg>${esc(LBL()[lv])}</span>`;
-  return `<div class="hero"><div class="dial"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="${ARCS}" fill="none" stroke="${c}" stroke-width="2.6" stroke-linecap="round"/><circle cx="24" cy="24" r="15.2" fill="none" stroke="#232A31" stroke-width=".8"/></svg>`
-    + `<div class="in"><span class="v" style="color:${lv === "off" ? "#8C969E" : "#E7ECEF"};font-size:calc(var(--d) * ${(dialSize(v) / 200).toFixed(3)})">${v}</span><span class="u">µSv/h</span></div></div>${lvl}<span class="vs">${sub}</span></div>`;
+    ? `<span class="lv" style="color:#8C969E">${esc(sub)}</span>`
+    : `<span class="lv" style="color:${c}"><svg viewBox="0 0 16 16" fill="${c}">${SH[lv]}</svg>${esc(LBL()[lv])}${sub ? ` <small>· ${esc(sub)}</small>` : ""}</span>`;
+  return `<div class="hero">${trefoil(lv)}<div class="hv"><span class="big" style="color:${lv === "off" ? "#8C969E" : "#E7ECEF"}">${v}</span><span class="unit">µSv/h</span>${lvl}</div></div>`;
 }
 
 // série do RC102 no gráfico (µSv/h), com o máximo e quando foi
@@ -192,50 +206,93 @@ function rcSeries() {
   return { pts, max, maxAt };
 }
 
+// escala do gráfico do Agora: começa no zero (como no PC) e vai até um pouco
+// acima do maior valor; a linha de atenção entra quando não achata a curva
+// (até 6× o maior valor). Passou da atenção: entra também a de alarme.
+const CH_W = 300, CH_H = 110;
+function chScale(vals) {
+  const lim = (state.rc && state.rc.limits) || {};
+  const max = Math.max(...vals);
+  const lines = [];
+  if (lim.attn > 0 && lim.attn < max * 6) lines.push(["atencao", lim.attn]);
+  if (lim.alarm > 0 && max >= (lim.attn || lim.alarm)) lines.push(["alarme", lim.alarm]);
+  let hi = max * 1.15;
+  for (const [, v] of lines) hi = Math.max(hi, v * 1.3);
+  hi = hi || 0.1;
+  return { hi, lines, y: (v) => CH_H - 2 - (Math.max(0, v) / hi) * (CH_H - 8) };
+}
+
 function chartSvg() {
   const c = state.chart;
-  const W = 300, H = 96;
+  const W = CH_W, H = CH_H;
   if (!c || !c.times || !c.times.length) return `<div class="empty">${esc(T("Sem minutos gravados ainda."))}</div>`;
   const { pts } = rcSeries();
   const vals = pts.filter(Boolean).map((p) => p[1]);
   if (!vals.length) return `<div class="empty">${esc(T("Sem minutos do RC102 neste período."))}</div>`;
-  let lo = Math.min(...vals), hi = Math.max(...vals);
-  // faixa mínima de ±25% em volta do meio (a mesma regra do desktop)
-  const mid = (lo + hi) / 2 || 0.1;
-  lo = Math.min(lo, mid * 0.75); hi = Math.max(hi, mid * 1.25);
-  const pad = (hi - lo) * 0.08; lo = Math.max(0, lo - pad); hi += pad;
+  const sc = chScale(vals), y = sc.y;
   const x0 = c.from, x1 = c.to;
-  const x = (t) => ((t - x0) / (x1 - x0)) * W, y = (v) => H - 4 - ((v - lo) / (hi - lo)) * (H - 10);
+  const x = (t) => ((t - x0) / (x1 - x0)) * W;
   let g = "";
+  // grade: topo, meio e zero
+  for (const f of [1, 0.5, 0]) g += `<line x1="0" x2="${W}" y1="${y(sc.hi * f).toFixed(1)}" y2="${y(sc.hi * f).toFixed(1)}" stroke="#1E252B"/>`;
   // fora de casa: faixa lilás
   for (const p of state.periods || []) {
     const a = Math.max(p.from, x0), b = Math.min(p.to || Date.now(), x1);
     if (b > a) g += `<rect x="${x(a).toFixed(1)}" y="0" width="${(x(b) - x(a)).toFixed(1)}" height="${H}" fill="#B79CFF" fill-opacity=".08"/>`;
   }
-  const bg = state.rc && state.rc.stats && state.rc.stats.bgUSv;
-  if (bg && bg > lo && bg < hi) g += `<line x1="0" x2="${W}" y1="${y(bg).toFixed(1)}" y2="${y(bg).toFixed(1)}" stroke="#34404A" stroke-dasharray="3 3"/>`;
-  let d = "", pen = false;
+  for (const [k, v] of sc.lines) g += `<line x1="0" x2="${W}" y1="${y(v).toFixed(1)}" y2="${y(v).toFixed(1)}" stroke="${COL[k]}" stroke-dasharray="4 4" opacity=".75"/>`;
+  // a área embaixo da linha, pedaço por pedaço (um buraco sem leitura corta)
+  let d = "", area = "", run = [];
+  const flush = () => {
+    if (run.length > 1) area += `M${run[0][0]} ${y(0).toFixed(1)}` + run.map((q) => `L${q[0]} ${q[1]}`).join("") + `L${run[run.length - 1][0]} ${y(0).toFixed(1)}Z`;
+    run = [];
+  };
+  let pen = false;
   for (const p of pts) {
-    if (!p) { pen = false; continue; }
-    d += (pen ? "L" : "M") + x(p[0]).toFixed(1) + " " + y(p[1]).toFixed(1);
+    if (!p) { pen = false; flush(); continue; }
+    const px = x(p[0]).toFixed(1), py = y(p[1]).toFixed(1);
+    d += (pen ? "L" : "M") + px + " " + py;
+    run.push([px, py]);
     pen = true;
   }
+  flush();
+  g += `<path d="${area}" fill="#F472B6" fill-opacity=".12"/>`;
   g += `<path d="${d}" fill="none" stroke="#F472B6" stroke-width="1.8" stroke-linejoin="round"/>`;
   g += `<g id="chCur" hidden><line id="chLine" y1="0" y2="${H}" stroke="#A3ADB4" stroke-width=".8"/><circle id="chDot" r="3" fill="#F472B6"/></g>`;
-  return `<svg id="chSvg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-label="${esc(T("Leitura das últimas horas"))}">${g}</svg>`
-    + `<div class="ax"><span>${hhmm(x0)}</span><span>${hhmm((x0 + x1) / 2)}</span><span>${esc(T("agora"))}</span></div>`;
+  // números do eixo: o topo, a linha de atenção (na cor dela) e o zero
+  const lab = (v, top, col) => `<span style="top:${((top / H) * 100).toFixed(1)}%${col ? ";color:" + col : ""}">${usv(v)}</span>`;
+  let ylab = lab(sc.hi, y(sc.hi)) + lab(0, y(0));
+  for (const [k, v] of sc.lines) if (Math.abs(y(v) - y(sc.hi)) > 12 && Math.abs(y(v) - y(0)) > 12) ylab += lab(v, y(v), COL[k]);
+  return `<div class="chPlot"><div class="chY">${ylab}</div><svg id="chSvg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-label="${esc(T("Leitura das últimas horas"))}">${g}</svg></div>`
+    + `<div class="ax chX"><span>${hhmm(x0)}</span><span>${hhmm((x0 + x1) / 2)}</span><span>${esc(T("agora"))}</span></div>`;
 }
+
+// cor do pico na faixa: a do nível que ele alcançou
+function peakCol(v) {
+  const lim = (state.rc && state.rc.limits) || {};
+  if (v == null) return "";
+  if (lim.danger > 0 && v >= lim.danger) return COL.perigo;
+  if (lim.alarm > 0 && v >= lim.alarm) return COL.alarme;
+  if (lim.attn > 0 && v >= lim.attn) return COL.atencao;
+  return "";
+}
+
+const ICO_OUT = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3H3v10h6M7 8h7M11.5 5.5 14 8l-2.5 2.5"/></svg>';
+const ICO_IN = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h6v10H7M2 8h7M6.5 5.5 9 8l-2.5 2.5"/></svg>';
 
 function agora() {
   const rc = state.rc || {};
   const lv = lvOf(rc);
   const off = isOff(rc);
-  const val = rc.state === "conectado" ? rc.usvh : rc.lastUSv;
+  const live = rc.state === "conectado";
+  const val = live ? rc.usvh : rc.lastUSv;
   const bg = rc.stats && rc.stats.bgUSv;
-  const sub = off ? esc(T("O RC102 está com o PC"))
-    : rc.state !== "conectado" ? esc(rc.state === "erro" ? rc.err || T("erro") : rc.state === "conectando" ? T("Conectando ao RC102…") : T("Procurando o Radiacode 102…"))
-    : bg > 0 ? esc(T("{0}× casa (casa: {1})", fmt(val / bg, 1), usv(bg))) : esc(T("ainda sem fundo de casa"));
-  let h = dial(val > 0 || rc.state === "conectado" ? usv(val || 0) : "—", lv, sub);
+  let sub;
+  if (live) sub = bg > 0 ? T("{0}× casa", fmt(val / bg, 1)) : T("ainda sem fundo de casa");
+  else if (off) sub = T("O RC102 está com o PC");
+  else sub = rc.state === "erro" ? rc.err || T("erro") : rc.state === "conectando" ? T("Conectando ao RC102…") : T("Procurando o Radiacode 102…");
+  let h = hero(val > 0 || live ? usv(val || 0) : "—", lv, sub);
+  if (!live && rc.lastT) h += `<div class="small" style="margin-top:-6px">${esc(T("última leitura às {0}", when(rc.lastT)))}</div>`;
   const w = state.where;
   if (w && w.open && w.radiacode === "comigo") {
     h += `<div class="away">${AWAY}<button class="since" id="bSince">${esc(T("Fora de casa desde {0}", when(w.since || w.open.from)))}</button><button id="bBack">${esc(T("Voltei"))}</button></div>`;
@@ -250,14 +307,17 @@ function agora() {
   const lp = (state.livePeaks || []).find((x) => Date.now() - x.t < spanMs); // o maior dentro do período
   if (lp && (max == null || lp.v > max)) { max = lp.v; maxAt = lp.t; }
   const today = todayDose(rc);
-  h += `<div class="two"><div class="card"><span class="k">${esc(T("Dose hoje"))}</span><span class="v">${fmt(today, today < 10 ? 2 : 1)} µSv</span><span class="d">${esc(rc.todayDevOK ? T("somada pelo RC102") : T("pelo que o app gravou"))}</span></div>`
-    + `<div class="card"><span class="k">${esc(T("Pico ({0})", state.span))}</span><span class="v">${max != null ? usv(max) : "—"}</span><span class="d">${max != null ? esc(T("µSv/h às {0}", hhmm(maxAt))) : "&nbsp;"}</span></div></div>`;
+  const pc = peakCol(max);
+  h += `<div class="card stats">`
+    + `<div><span class="k">${esc(T("Dose hoje"))}</span><b>${fmt(today, today < 10 ? 2 : 1)}</b><small>µSv</small></div>`
+    + `<div><span class="k">${esc(T("Pico {0}", state.span === "6h" ? T("6 h") : T("24 h")))}</span><b${pc ? ` style="color:${pc}"` : ""}>${max != null ? usv(max) : "—"}</b><small>${max != null ? esc(T("às {0}", hhmm(maxAt))) : "&nbsp;"}</small></div>`
+    + `<div><span class="k">${esc(T("Casa"))}</span><b>${bg > 0 ? usv(bg) : "—"}</b><small>µSv/h</small></div></div>`;
   h += `<div class="card ch"><div class="chhead"><span class="k">${esc(T("Últimas {0}", state.span === "6h" ? T("6 h") : T("24 h")))}</span><span class="seg"><button data-span="6h" class="${state.span === "6h" ? "on" : ""}">6 h</button><button data-span="24h" class="${state.span === "24h" ? "on" : ""}">24 h</button></span></div>${chartSvg()}<div class="small" id="chTip">&nbsp;</div></div>`;
   if (!off) {
-    h += `<div class="two"><button class="btn" id="bAway">${esc(w && w.open ? T("Voltei") : T("Saí de casa"))}</button><button class="btn ghost" id="bRelease">${esc(T("Soltar o RC102"))}</button></div>`;
-  }
-  if (rc.state === "conectado" && rc.battery > 0) {
-    h += `<div class="small" style="text-align:center">${esc(T("Bateria do RC102: {0}%", fmt(rc.battery, 0)))}</div>`;
+    // ACE 14/12: o "Soltar o RC102" fica no Agora, menor, embaixo do "Saí de casa"
+    const back = w && w.open;
+    h += `<button class="btn ico" id="bAway">${back ? ICO_IN : ICO_OUT}${esc(back ? T("Voltei") : T("Saí de casa"))}</button>`
+      + `<button class="btn lite" id="bRelease">${esc(T("Soltar o RC102"))}</button>`;
   }
   return h;
 }
@@ -274,28 +334,40 @@ async function loadRcUnit() {
   } catch (e) { state.rcUnitAsk = false; }
 }
 
+// 3.2.0: as quatro telas viram quatro botões com ícone; o acumulado numa
+// linha curta; bateria, temperatura e firmware numa linha, com Reconectar e
+// Soltar juntos embaixo
+const RC_TILES = () => [
+  ["rSpec", T("Espectro"), T("picos e isótopos"), '<path d="M3 20h18M4 18c2 0 2-10 4-10s2 6 4 6 2-11 4-11 2 15 4 15"/>'],
+  ["rSgram", T("Espectrograma"), T("ao longo do tempo"), '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M3 14h18M9 4v16"/>'],
+  ["rMeas", T("Medir objeto"), T("fundo, objeto, resultado"), '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2.6" fill="currentColor"/>'],
+  ["rCfg", T("Configurar"), T("alarmes, som, tela"), '<path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/>'],
+];
 function rc102() {
   const rc = state.rc || {};
   const live = rc.state === "conectado";
+  const off = isOff(rc);
   const age = live && rc.time ? Math.max(0, Math.round((Date.now() - rc.time) / 1000)) : null;
-  const st = isOff(rc) ? T("O RC102 está com o PC") : live ? (age != null ? T("há {0} s", age) : "") : rc.state === "erro" ? rc.err || T("erro") : rc.state === "conectando" ? T("Conectando ao RC102…") : T("Procurando o Radiacode 102…");
+  const st = off ? T("O RC102 está com o PC") : live ? (age != null ? T("há {0} s", age) : "") : rc.state === "erro" ? rc.err || T("erro") : rc.state === "conectando" ? T("Conectando ao RC102…") : T("Procurando o Radiacode 102…");
   const v = live ? rc.usvh : null;
-  const cell = (k, x) => `<div class="cell"><span class="k">${esc(k)}</span><span class="v">${x}</span></div>`;
   // 19/11 (ACE): a contagem segue a unidade que o RC102 usa na tela dele
   if (live && !state.rcUnitAsk) { state.rcUnitAsk = true; loadRcUnit(); }
-  const cnt = state.rcCPM ? `${fmt(rc.cps * 60, 0)} cpm` : `${fmt(rc.cps, rc.cps < 100 ? 1 : 0)} cps`;
-  let h = `<div class="card rcnow"><div class="row"><span class="k">${esc(T("Agora no RC102"))}</span><span class="k">${esc(st)}</span></div>`
-    + `<div class="row big"><span class="n">${v != null ? usv(v) : "—"}</span><span class="u">µSv/h</span>${v != null ? `<span class="x">${fmt(v / 10, v < 1 ? 4 : 3)} mrem/h</span>` : ""}</div>`
-    + (live && rc.usvhErr > 0 ? `<span class="small">${esc(T("margem de ± {0}%", fmt(rc.usvhErr, 0)))}</span>` : "")
-    + `<div class="cells">${cell(T("Contagem"), live ? cnt : "—")}${cell(T("Bateria"), live && rc.battery > 0 ? `${fmt(rc.battery, 0)}%` : "—")}${cell(T("Temperatura"), live && rc.tempC ? `${fmt(rc.tempC, 0)} °C` : "—")}</div></div>`;
+  const cnt = state.rcCPM ? `${fmt(rc.cps * 60, 0)} CPM` : `${fmt(rc.cps, rc.cps < 100 ? 1 : 0)} CPS`;
+  const det = live ? [cnt, rc.usvhErr > 0 ? `± ${fmt(rc.usvhErr, 0)}%` : "", `${fmt(v / 10, v < 1 ? 4 : 3)} mrem/h`].filter(Boolean).join(" · ") : "";
+  let h = `<div class="card rcnow"><div class="row big"><span class="n">${v != null ? usv(v) : "—"}</span><span class="u">µSv/h</span><span class="k st">${esc(st)}</span></div>`
+    + (det ? `<span class="mono small">${esc(det)}</span>` : "") + `</div>`;
   const today = todayDose(rc);
   const acc = rc.doseLive || rc.dose;
-  h += `<div class="card"><span class="k">${esc(T("Dose"))}</span>`
-    + `<div class="row"><span>${esc(rc.todayDevOK ? T("Hoje (somada pelo RC102)") : T("Hoje (pelo que o app gravou)"))}</span><span class="m">${fmt(today, today < 10 ? 2 : 1)} µSv</span></div>`
+  h += `<div class="card">`
+    + `<div class="row"><span>${esc(T("Dose hoje"))}</span><span class="m">${fmt(today, today < 10 ? 2 : 1)} µSv</span></div>`
     + `<div class="row"><span>${esc(T("Acumulado do aparelho"))}</span><span class="m">${acc > 0 ? (acc >= 1000 ? `${fmt(acc / 1000, 3)} mSv` : `${fmt(acc, acc < 10 ? 2 : 1)} µSv`) : "—"}</span></div>`
-    + `<span class="small">${esc(T("O acumulado é o total que o RC102 soma sozinho. O app só mostra, não zera nem muda."))}</span></div>`;
-  h += `<div class="list">${li(T("Espectro"), T("Picos e isótopos"), "›", "rSpec")}${li(T("Espectrograma"), T("Espectro ao longo do tempo"), "›", "rSgram")}${li(T("Medir objeto"), T("Fundo, objeto, resultado"), "›", "rMeas")}${li(T("Configurar o RC102"), T("Alarmes, som, vibração e tela"), "›", "rCfg")}</div>`;
-  h += `<div class="card"><div class="row"><span>${esc([rc.model || "Radiacode 102", rc.firmware ? T("firmware {0}", rc.firmware) : ""].filter(Boolean).join(" · "))}</span>${isOff(rc) ? "" : `<button class="btn" id="rRecon" style="width:auto;padding:8px 14px">${esc(T("Reconectar"))}</button>`}</div></div>`;
+    + `<span class="k">${esc(T("somado pelo RC102; o app nunca zera"))}${rc.todayDevOK ? "" : " · " + esc(T("dose de hoje pelo que o app gravou"))}</span></div>`;
+  h += `<div class="tiles">${RC_TILES().map(([id, t, s, ic]) => `<button class="tile" id="${id}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${ic}</svg><b>${esc(t)}</b><small>${esc(s)}</small></button>`).join("")}</div>`;
+  const info = [live && rc.battery > 0 ? T("bateria {0}%", fmt(rc.battery, 0)) : "", live && rc.tempC ? `${fmt(rc.tempC, 0)} °C` : "", rc.firmware ? T("firmware {0}", rc.firmware) : ""].filter(Boolean).join(" · ");
+  h += `<div class="card">${info ? `<span class="mono small">${esc(info)}</span>` : ""}<div class="acts">`
+    + (off ? `<button class="btn sm pri" id="bTake">${esc(T("Pegar o RC102"))}</button>`
+      : `<button class="btn sm" id="rRecon">${esc(T("Reconectar"))}</button><button class="btn sm" id="rRelease">${esc(T("Soltar o RC102"))}</button>`)
+    + `</div></div>`;
   return h;
 }
 
@@ -786,12 +858,8 @@ function bindChart() {
     let best = null;
     for (const p of pts) if (!best || Math.abs(p[0] - t) < Math.abs(best[0] - t)) best = p;
     if (!best) return;
-    const W = 300, H = 96;
-    const vals = pts.map((p) => p[1]);
-    let lo = Math.min(...vals), hi = Math.max(...vals);
-    const mid = (lo + hi) / 2 || 0.1; lo = Math.min(lo, mid * 0.75); hi = Math.max(hi, mid * 1.25);
-    const pd = (hi - lo) * 0.08; lo = Math.max(0, lo - pd); hi += pd;
-    const x = ((best[0] - c.from) / (c.to - c.from)) * W, y = H - 4 - ((best[1] - lo) / (hi - lo)) * (H - 10);
+    const sc = chScale(pts.map((p) => p[1]));
+    const x = ((best[0] - c.from) / (c.to - c.from)) * CH_W, y = sc.y(best[1]);
     $("chCur").removeAttribute("hidden");
     $("chLine").setAttribute("x1", x); $("chLine").setAttribute("x2", x);
     $("chDot").setAttribute("cx", x); $("chDot").setAttribute("cy", y);
@@ -852,19 +920,45 @@ function episodes(list) {
   }).sort((x, y) => y.time - x.time);
 }
 
+// 3.2.0: separado por dia (Hoje, Ontem, 12/12), com filtro por aparelho
+// ("Todos" porque mais aparelhos vão entrar); o alerta que ainda está valendo
+// fica em cima, com contorno e "agora"; os outros mostram começo e fim
+const AL_DEV = { radiacode: "RC102", gmc: "GMC-800" };
+const alDev = (e) => (e.device === "radiacode" ? "radiacode" : "gmc");
+function alDay(ms) {
+  const d = new Date(ms), t = new Date();
+  if (sameDay(ms, t)) return T("Hoje");
+  t.setDate(t.getDate() - 1);
+  if (d.toDateString() === t.toDateString()) return T("Ontem");
+  return ddmm(ms);
+}
+function alRow(e) {
+  const lv = lvlOf(e);
+  const peak = e.device === "radiacode" ? e.peak : e.peakUSv;
+  const dur = e.end ? Math.max(1, Math.round((e.end - e.time) / 60000)) : 0;
+  const hr = e.active ? hhmm(e.time) + "–" : e.end ? hhmm(e.time) + "–" + hhmm(e.end) : hhmm(e.time);
+  const sub = [peak ? T("pico {0} µSv/h", usv(peak)) : "", dur && !e.active ? T("{0} min", dur) : "", e.endReason ? T(e.endReason) : ""].filter(Boolean).join(" · ");
+  return `<button class="ev" data-al="${esc(e.id)}"><svg viewBox="0 0 16 16" fill="${COL[lv]}">${SH[lv]}</svg><span class="t">${esc(LBL()[lv])} · ${AL_DEV[alDev(e)]}${e.active ? ` <span class="live" style="color:${COL[lv]};border-color:${COL[lv]}">${esc(T("agora"))}</span>` : ""}</span><span class="r">${hr}</span>`
+    + `<span class="s">${esc(sub)}</span></button>`;
+}
 function alertas() {
-  const evs = episodes(state.events.filter((e) => e.kind === "alerta"));
-  if (!evs.length) return `<h2>${esc(T("Alertas"))}</h2><div class="empty">${esc(T("Nenhum alerta ainda."))}</div>`;
-  let h = `<h2>${esc(T("Alertas"))}</h2><div class="list">`;
-  for (const e of evs.slice(0, 200)) {
-    const lv = lvlOf(e);
-    const dev = e.device === "radiacode" ? "RC102" : "GMC-800";
-    const peak = e.device === "radiacode" ? e.peak : e.peakUSv;
-    const dur = e.end ? Math.max(1, Math.round((e.end - e.time) / 60000)) : 0;
-    h += `<button class="ev" data-al="${esc(e.id)}"><svg viewBox="0 0 16 16" fill="${COL[lv]}">${SH[lv]}</svg><span class="t">${esc(LBL()[lv])} · ${dev}${e.active ? ` <b style="color:${COL[lv]}">${esc(T("agora"))}</b>` : ""}</span><span class="r">${when(e.time)}</span>`
-      + `<span class="s">${peak ? esc(T("pico {0} µSv/h", usv(peak))) : ""}${dur ? " · " + esc(T("{0} min", dur)) : ""}${e.endReason ? " · " + esc(T(e.endReason)) : ""}</span></button>`;
+  const f = state.alFilter || "";
+  let h = `<div class="flt">${[["", T("Todos")], ["radiacode", "RC102"], ["gmc", "GMC-800"]].map(([k, t]) => `<button data-alf="${k}" class="${f === k ? "on" : ""}">${esc(t)}</button>`).join("")}</div>`;
+  const evs = episodes(state.events.filter((e) => e.kind === "alerta")).filter((e) => !f || alDev(e) === f).slice(0, 200);
+  if (!evs.length) return h + `<div class="empty">${esc(f ? T("Nenhum alerta do {0}.", AL_DEV[f]) : T("Nenhum alerta ainda."))}</div>`;
+  const act = evs.filter((e) => e.active);
+  if (act.length) {
+    const lv = act.reduce((b, e) => (LVL_RANK[lvlOf(e)] > LVL_RANK[b] ? lvlOf(e) : b), "atencao");
+    h += `<div class="gh">${esc(T("Agora"))}</div><div class="list" style="border-color:${COL[lv]}99">${act.map(alRow).join("")}</div>`;
   }
-  return h + "</div>";
+  let day = "", open = false;
+  for (const e of evs) {
+    if (e.active) continue;
+    const d = alDay(e.time);
+    if (d !== day) { if (open) h += "</div>"; h += `<div class="gh">${esc(d)}</div><div class="list">`; day = d; open = true; }
+    h += alRow(e);
+  }
+  return h + (open ? "</div>" : "");
 }
 
 // ---------------- Detalhes do alerta (3.1.0) ----------------
@@ -1074,41 +1168,61 @@ function cloudLine() {
   return [T("Nuvem (Google Drive)"), st + last + (c.err ? " · " + c.err : "")];
 }
 
+// 3.2.0: seções com ícone, o valor de cada ajuste à direita e o
+// "Sincronizar" como botão na linha da nuvem. "Aparelho" saiu: Soltar e
+// Reconectar ficam no Agora e na aba RC102; "Esquecer o RC102" vai pro fim,
+// em vermelho, porque desfaz o pareamento.
+const SEC_ICO = {
+  alarme: '<path d="M4 11V7a4 4 0 0 1 8 0v4l1 1.5H3z"/><path d="M6.5 14h3"/>',
+  nuvem: '<path d="M4.5 12.5h7a3 3 0 0 0 .3-6 4 4 0 0 0-7.6 1 2.5 2.5 0 0 0 .3 5z"/>',
+  celular: '<rect x="4.5" y="1.5" width="7" height="13" rx="1.5"/>',
+  fp: '<path d="M8 1.5 14.5 13H1.5Z"/><path d="M5.8 8.6 7.3 10l3-3"/>',
+  sobre: '<circle cx="8" cy="8" r="6.5"/><path d="M8 7.2V11M8 5v.2"/>',
+};
+const sec = (k, t) => `<div class="sec"><i><svg viewBox="0 0 16 16" fill="none" stroke="#E7ECEF" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">${SEC_ICO[k]}</svg></i>${esc(t)}</div>`;
+// uma linha de ajuste: com id, a linha toda é um botão; "right" vai à direita
+function set(t, s, right, id, cls) {
+  const tag = id ? "button" : "div";
+  return `<${tag} class="set${cls ? " " + cls : ""}"${id ? ` id="${id}"` : ""}><span class="tx"><span class="t">${esc(t)}</span>${s ? `<small>${esc(s)}</small>` : ""}</span>${right || ""}</${tag}>`;
+}
+const val = (v) => `<span class="val">${esc(v)} ›</span>`;
+const sw = (on) => `<span class="sw ${on ? "on" : ""}"></span>`;
+
 function ajustes() {
-  const rc = state.rc || {}, s = state.settings || {};
-  let h = `<div class="gh">${esc(T("Aparelho"))}</div><div class="list">`;
-  h += li("Radiacode 102", (rc.serial ? rc.serial + " · " : "") + (rc.ble || ""), "", "");
-  h += li(isOff(rc) ? T("Pegar o RC102") : T("Soltar o RC102"), isOff(rc) ? T("O PC é o dono agora") : T("Para o PC usar o RC102"), "›", "sOwner");
-  h += li(T("Esquecer o aparelho"), T("Volta para a primeira vez"), "›", "sForget");
-  h += `</div><div class="gh">${esc(T("Alarmes"))}</div><div class="list">`;
-  h += li(T("Som do alarme"), T("O perigo tem som próprio, como no PC"), SOUNDS()[s.alarmSound || "sirene"] || "", "sSound");
-  h += li(T("Configurar o RC102"), T("Alarmes, som, vibração e tela (atenção {0}, alarme {1} µSv/h)", usv((rc.limits || {}).attn || 0), usv((rc.limits || {}).alarm || 0)), "›", "sRcAlarms");
-  h += li(T("Testar o alarme"), T("Toca 5 s no volume de alarme"), "›", "sTest");
+  const rc = state.rc || {}, s = state.settings || {}, lim = rc.limits || {};
+  let h = sec("alarme", T("Alarme")) + `<div class="list">`;
+  h += set(T("Som do alarme"), T("O perigo tem som próprio, como no PC"), val(SOUNDS()[s.alarmSound || "sirene"] || ""), "sSound");
+  h += set(T("Testar o alarme"), T("Toca 5 s no volume de alarme"), `<button class="btn sm" id="sTest">${esc(T("Testar"))}</button>`);
+  h += set(T("Limites"), T("atenção {0} · alarme {1} µSv/h", usv(lim.attn || 0), usv(lim.alarm || 0)), val(""), "sRcAlarms");
+  h += `</div>`;
+  const c = state.cloud, cloudOn = c && c.state !== "off";
   const [ct, cs] = cloudLine();
-  h += `</div><div class="gh">${esc(T("Nuvem"))}</div><div class="list">`;
-  h += li(ct, cs, state.cloud && state.cloud.state !== "off" ? "on" : "off", "sCloud");
-  if (state.cloud && state.cloud.state !== "off") {
-    h += li(T("Sincronizar agora"), "", "›", "sSync");
-    h += li(T("Na rede móvel"), CELL()[(state.settings || {}).cloudCell || ""], "›", "sCell");
-  }
-  h += `</div><div class="gh">${esc(T("Android"))}</div><div class="list">`;
+  h += sec("nuvem", T("Nuvem")) + `<div class="list">`;
+  h += `<div class="set"><button class="tx" id="sCloudTx"><span class="t">${esc(ct)}</span><small>${esc(cs)}</small></button>`
+    + (cloudOn ? `<button class="btn sm" id="sSync">${esc(T("Sincronizar"))}</button>` : "")
+    + `<button id="sCloud" aria-label="${esc(cloudOn ? T("Desligar a nuvem") : T("Ligar a nuvem"))}">${sw(cloudOn)}</button></div>`;
+  if (cloudOn) h += set(T("Na rede móvel"), CELL()[s.cloudCell || ""], val(""), "sCell");
+  h += `</div>`;
   const p = state.perms || {};
-  h += li(T("Sem restrição de bateria"), T("Sem isso, alguns celulares fecham o app de madrugada"), p.battery ? "on" : "off", "sBattery");
-  h += li(T("Alarme por cima da tela bloqueada"), "", p.fullScreen !== false ? "on" : "off", "sFull");
-  h += `</div><div class="gh">${esc(T("Falsos positivos"))}</div><div class="list">`;
+  h += sec("celular", T("Celular")) + `<div class="list">`;
+  h += set(T("Sem restrição de bateria"), T("Sem isso, alguns celulares fecham o app de madrugada"), sw(p.battery), "sBattery");
+  h += set(T("Alarme por cima da tela bloqueada"), "", sw(p.fullScreen !== false), "sFull");
+  h += set(T("Idioma"), "", val(lang === "en" ? "English" : "Português"), "sLang");
+  h += `</div>`;
+  h += sec("fp", T("Falsos positivos")) + `<div class="list">`;
   const fps = state.fps || [];
-  if (!fps.length) h += li(T("Nenhum alerta marcado"), T("Marque no fim dos detalhes do alerta"), "", "");
+  if (!fps.length) h += set(T("Nenhum alerta marcado"), T("Marque no fim dos detalhes do alerta"), "");
   for (const f of fps) {
     const dev = f.device === "radiacode" ? "RC102" : "GMC-800";
-    h += `<button class="li" data-fp="${esc(f.id)}"><span class="t">${esc(LBL()[f.level] || f.level)} · ${dev}</span><span class="s">${esc(ddmm(f.time) + " " + hhmm(f.time))}${f.peakUSv ? " · " + esc(T("pico {0} µSv/h", usv(f.peakUSv))) : ""}</span><span class="r">${esc(T("Desfazer"))}</span></button>`;
+    h += `<button class="set" data-fp="${esc(f.id)}"><span class="tx"><span class="t">${esc(LBL()[f.level] || f.level)} · ${dev}</span><small>${esc(ddmm(f.time) + " " + hhmm(f.time))}${f.peakUSv ? " · " + esc(T("pico {0} µSv/h", usv(f.peakUSv))) : ""}</small></span><span class="val">${esc(T("Desfazer"))}</span></button>`;
   }
-  h += `</div><div class="gh">${esc(T("Idioma"))}</div><div class="list">`;
-  h += li(T("Idioma"), "", lang === "en" ? "English" : "Português", "sLang");
-  h += `</div><div class="gh">${esc(T("Sobre"))}</div><div class="list">`;
+  h += `</div>`;
   const inf = state.info || {};
-  h += li("RadLog " + (inf.app || ""), (inf.model || "") + (inf.android ? " · Android " + inf.android : ""), "", "");
-  h += li(T("Copiar o registro"), T("As últimas 300 linhas, para mandar quando algo der errado"), "›", "sLog");
-  h += "</div>";
+  h += sec("sobre", T("Sobre")) + `<div class="list">`;
+  h += set("RadLog " + (inf.app || ""), [inf.model, inf.android ? "Android " + inf.android : ""].filter(Boolean).join(" · "), "");
+  h += set(T("Copiar o registro"), T("As últimas 300 linhas, para mandar quando algo der errado"), val(""), "sLog");
+  h += set(T("Esquecer o RC102"), T("Desfaz o pareamento e volta para a primeira vez"), "", "sForget", "danger");
+  h += `</div>`;
   return h;
 }
 
@@ -1418,7 +1532,7 @@ async function setLang(l) {
 }
 
 function forgetSheet() {
-  sheet(`<h3>${esc(T("Esquecer o aparelho?"))}</h3><p>${esc(T("O celular para de procurar o RC102 e volta para a primeira vez. O que já foi gravado continua aqui."))}</p><button class="btn danger" id="fOk">${esc(T("Esquecer"))}</button><button class="btn ghost" onclick="closeSheet()">${esc(T("Cancelar"))}</button>`);
+  sheet(`<h3>${esc(T("Esquecer o RC102?"))}</h3><p>${esc(T("O celular para de procurar o RC102 e volta para a primeira vez. O que já foi gravado continua aqui."))}</p><button class="btn danger" id="fOk">${esc(T("Esquecer"))}</button><button class="btn ghost" onclick="closeSheet()">${esc(T("Cancelar"))}</button>`);
   $("fOk").onclick = async () => {
     closeSheet();
     try { state.rc = await call("SetRadiacode", false, ""); } catch (e) { toast(errText(e)); }
@@ -1443,10 +1557,11 @@ function bind() {
   q("bBtOn", () => nat("openBluetooth"));
   q("bTake", async () => { await nat("owner", "phone"); setTimeout(refreshRc, 600); });
   q("bRelease", releaseSheet);
+  q("rRelease", releaseSheet);
+  document.querySelectorAll("[data-alf]").forEach((b) => (b.onclick = () => { state.alFilter = b.dataset.alf; render(); }));
   q("bAway", toggleAway);
   q("bBack", toggleAway);
   q("bSince", sinceSheet);
-  q("sOwner", () => (isOff(state.rc) ? nat("owner", "phone").then(() => setTimeout(refreshRc, 600)) : releaseSheet()));
   q("sForget", forgetSheet);
   q("sSound", soundSheet);
   q("sRcAlarms", rcConfigSheet);
@@ -1461,6 +1576,7 @@ function bind() {
   q("sLog", copyLog);
   q("sTest", () => { const m = (state.settings || {}).alarmSound || "sirene"; nat("testAlarm", m === "mudo" ? "sirene" : m).catch(() => {}); });
   q("sCloud", cloudToggle);
+  q("sCloudTx", cloudToggle);
   q("sSync", syncNow);
   q("sCell", cellSheet);
   q("sBattery", () => nat("askBattery").then(() => setTimeout(loadPerms, 1500)));
