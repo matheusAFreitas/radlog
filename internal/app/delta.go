@@ -201,6 +201,11 @@ func (a *App) buildDelta(req pullReq) ([]byte, error) {
 				_, _ = f.Write(b)
 			}
 		}
+		if b := a.fpJSON(); b != nil {
+			if f, err := zw.Create(fpFileName); err == nil {
+				_, _ = f.Write(b)
+			}
+		}
 		for _, name := range []string{"fora-de-casa.json", "medicoes.json", "anotacoes.json"} {
 			if name == "medicoes.json" && req.noMeasures {
 				continue

@@ -2895,6 +2895,12 @@ dialog.why-dlg::backdrop { background: rgba(0, 0, 0, .45); }
 .al-page .a-detail { top: 12px; }
 .ad-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-3); flex-wrap: wrap; }
 .ad-head[hidden] { display: none; }
+/* falso positivo (3.1.2): discreto, contorno; lista em Configurações › Níveis e alarmes */
+.ad-head .ad-fp { margin-left: auto; background: none; }
+.fp-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-2); }
+.fp-list li { display: flex; align-items: center; gap: var(--space-3); }
+.fp-list li > div { flex: 1 1 auto; display: flex; flex-wrap: wrap; align-items: baseline; column-gap: var(--space-3); }
+.fp-list li > div > span:first-child { flex-basis: 100%; }
 .ad-body[hidden] { display: none; }
 .ad-empty { margin: var(--space-2) 0; }
 .ad-nums { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-2); margin: var(--space-3) 0; }

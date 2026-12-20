@@ -6862,3 +6862,25 @@ O motivo também fica em Eventos.	The reason is also in Events.
 resposta vazia	empty answer
 Modelo: última tentativa falhou: {0}.	Model: last attempt failed: {0}.
 {0} · O motivo também fica em Eventos.	{0} · The reason is also in Events.
+Atenção no GMC-800	Attention on the GMC-800
+Alarme no GMC-800	Alarm on the GMC-800
+Perigo no GMC-800	Danger on the GMC-800
+Falso positivo	False positive
+Leitura errada do aparelho, não radiação	A bad reading from the device, not radiation
+Falsos positivos	False positives
+Alertas marcados como leitura errada do aparelho. Não aparecem na lista, nas contas nem no PDF, aqui e no celular.	Alerts marked as a bad reading from the device. They don't show in the list, the counts or the PDF, here and on the phone.
+Nenhum alerta marcado. Marque pelo botão "Falso positivo" no detalhe do alerta.	No alert marked. Mark one with the "False positive" button in the alert details.
+O alerta de {0} das {1} ({2}) sai da lista aqui e no celular.	The {0} alert at {1} ({2}) leaves the list here and on the phone.
+O minuto {0} é refeito sem a leitura de {1}.	The {0} minute is redone without the {1} reading.
+Dá para desfazer em Configurações › Níveis e alarmes › Falsos positivos.	You can undo it in Settings › Levels and alarms › False positives.
+Marcar como falso positivo?	Mark as a false positive?
+Marcado como falso positivo	Marked as a false positive
+O alerta saiu da lista aqui e no celular.	The alert left the list here and on the phone.
+Alerta de volta na lista.	Alert back on the list.
+Desfazer o falso positivo?	Undo the false positive?
+O alerta volta para a lista aqui e no celular, e o minuto volta como estava.	The alert returns to the list here and on the phone, and the minute goes back to how it was.
+o alerta ainda está acontecendo: dá para marcar quando ele acabar	the alert is still happening: you can mark it when it ends
+não consegui gravar os falsos positivos ({0})	couldn't save the false positives ({0})
+alerta marcado como falso positivo: {0} ({1} alerta(s), {2} minuto(s) refeito(s))	alert marked as a false positive: {0} ({1} alert(s), {2} minute(s) redone)
+falso positivo não encontrado	false positive not found
+falso positivo desfeito: {0}	false positive undone: {0}

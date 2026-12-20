@@ -86,12 +86,18 @@ function lvOf(rc) {
 const isOff = (rc) => !!rc && (rc.off || rc.state === "off");
 const todayDose = (rc) => (rc ? (rc.todayDevOK ? rc.todayDev : rc.today) : 0);
 
-function toast(msg) {
+function toast(msg, btn, fn) {
   const t = $("toast");
   t.textContent = msg;
+  if (btn) {
+    const b = document.createElement("button");
+    b.textContent = btn;
+    b.onclick = () => { t.hidden = true; fn(); };
+    t.appendChild(b);
+  }
   t.hidden = false;
   clearTimeout(toast.t);
-  toast.t = setTimeout(() => (t.hidden = true), 3500);
+  toast.t = setTimeout(() => (t.hidden = true), btn ? 6000 : 3500);
 }
 const errText = (e) => (e && e.message) || String(e);
 
@@ -1004,7 +1010,48 @@ function alertaDet() {
   else if (!d.detailed) notes.push(T("A leitura ao vivo não cobre o alerta inteiro: no resto vale o valor do minuto."));
   if (ep && ep.alerts > 1) notes.push(T("Faz parte de um episódio de {0} alertas, {1}–{2}.", ep.alerts, hhmm(ep.from), hhmm(ep.to)));
   if (notes.length) h += `<div class="small">${notes.map(esc).join(" ")}</div>`;
+  // alerta encerrado: pode ser marcado como falso positivo (3.1.2)
+  if (!e.active && e.end) h += `<button class="btn fpBtn" id="adFp">${esc(T("Falso positivo"))}<span>${esc(T("Leitura errada do aparelho, não radiação"))}</span></button>`;
   return h;
+}
+
+// ---------------- falso positivo (3.1.2) ----------------
+// o alerta que não foi radiação (leitura torta do aparelho): sai da lista no
+// celular e no PC, e no RC102 o minuto é refeito sem a leitura errada.
+// Desfaz em Ajustes › Falsos positivos.
+function fpSheet(e) {
+  const lv = lvlOf(e), rc = e.device === "radiacode";
+  const peak = rc ? e.peak : e.peakUSv;
+  let p = `<p>${esc(T("O alerta de {0} das {1} sai da lista no celular e no PC.", LBL()[lv], hhmm(e.time)))}</p>`;
+  if (rc && peak) p += `<p>${esc(T("O minuto {0} é refeito sem a leitura de {1} µSv/h.", hhmm(e.peakAt || e.time), usv(peak)))}</p>`;
+  p += `<p>${esc(T("Dá para desfazer em Ajustes › Falsos positivos."))}</p>`;
+  sheet(`<h3>${esc(T("Marcar como falso positivo?"))}</h3>${p}<span class="err" id="fpErr"></span><button class="btn pri" id="fpOk">${esc(T("Marcar"))}</button><button class="btn ghost" onclick="closeSheet()">${esc(T("Cancelar"))}</button>`);
+  $("fpOk").onclick = async () => {
+    $("fpOk").disabled = true;
+    let f;
+    try { f = await call("MarkFalsePositive", e.id); } catch (x) { $("fpErr").textContent = errText(x); $("fpOk").disabled = false; return; }
+    closeSheet();
+    adClose();
+    await loadEvents();
+    render();
+    toast(T("Marcado como falso positivo"), T("Desfazer"), () => fpUndo(f.id));
+  };
+}
+async function fpUndo(id) {
+  try { await call("UnmarkFalsePositive", id); } catch (x) { toast(errText(x)); return; }
+  toast(T("Alerta de volta na lista."));
+  await loadEvents();
+  if (state.tab === "ajustes") await loadFps();
+  render();
+}
+async function loadFps() {
+  try { state.fps = (await call("GetFalsePositives")) || []; } catch (x) { state.fps = []; }
+}
+function fpUndoSheet(id) {
+  const f = (state.fps || []).find((x) => x.id === id);
+  if (!f) return;
+  sheet(`<h3>${esc(T("Desfazer o falso positivo?"))}</h3><p>${esc(T("O alerta volta para a lista no celular e no PC, e o minuto volta como estava."))}</p><button class="btn pri" id="fpUn">${esc(T("Desfazer"))}</button><button class="btn ghost" onclick="closeSheet()">${esc(T("Cancelar"))}</button>`);
+  $("fpUn").onclick = () => { closeSheet(); fpUndo(id); };
 }
 
 // ---------------- Ajustes ----------------
@@ -1048,6 +1095,13 @@ function ajustes() {
   const p = state.perms || {};
   h += li(T("Sem restrição de bateria"), T("Sem isso, alguns celulares fecham o app de madrugada"), p.battery ? "on" : "off", "sBattery");
   h += li(T("Alarme por cima da tela bloqueada"), "", p.fullScreen !== false ? "on" : "off", "sFull");
+  h += `</div><div class="gh">${esc(T("Falsos positivos"))}</div><div class="list">`;
+  const fps = state.fps || [];
+  if (!fps.length) h += li(T("Nenhum alerta marcado"), T("Marque no fim dos detalhes do alerta"), "", "");
+  for (const f of fps) {
+    const dev = f.device === "radiacode" ? "RC102" : "GMC-800";
+    h += `<button class="li" data-fp="${esc(f.id)}"><span class="t">${esc(LBL()[f.level] || f.level)} · ${dev}</span><span class="s">${esc(ddmm(f.time) + " " + hhmm(f.time))}${f.peakUSv ? " · " + esc(T("pico {0} µSv/h", usv(f.peakUSv))) : ""}</span><span class="r">${esc(T("Desfazer"))}</span></button>`;
+  }
   h += `</div><div class="gh">${esc(T("Idioma"))}</div><div class="list">`;
   h += li(T("Idioma"), "", lang === "en" ? "English" : "Português", "sLang");
   h += `</div><div class="gh">${esc(T("Sobre"))}</div><div class="list">`;
@@ -1382,6 +1436,8 @@ function bind() {
   document.querySelectorAll("[data-span]").forEach((b) => (b.onclick = () => { state.span = b.dataset.span; loadChart(); }));
   document.querySelectorAll("[data-al]").forEach((b) => (b.onclick = () => adOpen(b.dataset.al)));
   q("adBack", adClose);
+  q("adFp", () => fpSheet(ad.ev));
+  document.querySelectorAll("[data-fp]").forEach((b) => (b.onclick = () => fpUndoSheet(b.dataset.fp)));
   q("bScan", doScan);
   q("bPair", doPair);
   q("bBtOn", () => nat("openBluetooth"));
@@ -1442,6 +1498,7 @@ async function loadPerms() { try { state.perms = await nat("perms"); } catch (e)
 async function loadSettings() {
   try { state.settings = await call("GetSettings"); } catch (e) { /* */ }
   try { state.cloud = await call("GetCloud"); } catch (e) { /* */ }
+  await loadFps();
   await loadPerms();
 }
 async function refreshAll() {
@@ -1549,13 +1606,24 @@ const mock = (() => {
     offTimes: ["5 s", "10 s", "15 s", "30 s", "2 min", "5 min"], direction: 0, unitSv: true, unitCPM: true,
     energyA0: 5.43, energyA1: 2.351, energyA2: 0.000381, canUndo: true,
   };
+  const fpMock = scene === "falso" ? [{ ids: [], v: { id: "radiacode|1797699219|perigo", on: true, device: "radiacode", level: "perigo", time: now - 4 * 3600e3, end: now - 4 * 3600e3 + 30e3, peak: 143.1, peakUSv: 143.1 } }] : [];
   const ok = (v) => new Promise((res) => setTimeout(() => res(JSON.parse(JSON.stringify(v))), 30));
   return {
     call(m) {
       switch (m) {
         case "GetRadiacode": case "ReconnectRadiacode": return ok(rc);
         case "GetChart": return ok(chart);
-        case "GetEvents": return ok(events);
+        case "GetEvents": return ok(events.filter((e) => !fpMock.some((f) => f.ids.includes(e.id))));
+        case "GetFalsePositives": return ok(fpMock.map((f) => f.v));
+        case "MarkFalsePositive": {
+          const e = events.find((x) => x.id === arguments[1][0]);
+          if (!e) return Promise.reject(new Error("alerta não encontrado"));
+          if (e.active) return Promise.reject(new Error("o alerta ainda está acontecendo: dá para marcar quando ele acabar"));
+          const v = { id: `${e.device}|${Math.floor(e.time / 1000)}|${e.level}`, on: true, t: Date.now(), device: e.device, level: e.level, time: e.time, end: e.end, peak: e.peak, peakUSv: e.device === "radiacode" ? e.peak : e.peakUSv };
+          fpMock.push({ ids: [e.id], v });
+          return ok(v);
+        }
+        case "UnmarkFalsePositive": { const i = fpMock.findIndex((f) => f.v.id === arguments[1][0]); if (i >= 0) fpMock.splice(i, 1); return ok(null); }
         case "GetAlertDetail": {
           // leituras de mentira em volta do alerta: fundo, sobe, pico e volta
           const e = events.find((x) => x.id === arguments[1][0]);

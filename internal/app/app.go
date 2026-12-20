@@ -444,6 +444,8 @@ type App struct {
 	recHash  map[string]map[string]string
 	recMerge bool
 	tombs    map[string]int64
+	// alertas marcados como falso positivo (falsepos.go), por chave
+	fp map[string]*FalsePos
 	// uso do app (usage.go): carregado na primeira vez que precisa
 	usage       usageData
 	usageLoaded bool

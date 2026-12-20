@@ -334,6 +334,8 @@ function drawAlertDetail(d) {
   $("adPeak").hidden = true;
   $("btnAdOpen").hidden = !d;
   $("btnAdWhy").hidden = !d || !api.GetWhyRise;
+  // alerta encerrado: pode ser marcado como falso positivo (3.1.2)
+  $("btnAdFp").hidden = !d || !api.MarkFalsePositive || d.event.active || !(d.event.end || d.event.retro);
   if (!d) {
     svg.innerHTML = "";
     $("adTitle").textContent = "Detalhe do alerta";
@@ -471,6 +473,7 @@ function setupAlertDetail() {
     const e = (state.alertList || []).find((x) => x.id === state.alertSel) || d.event;
     whyFromAlert(e);
   });
+  $("btnAdFp").addEventListener("click", () => { const d = state.ad; if (d) fpMark(d); });
   // alerta ativo: atualiza o gráfico a cada 5 s enquanto a tela Alertas estiver aberta
   setInterval(() => { if (state.view === "alertas" && state.ad && state.ad.event.active) loadAlertDetail(); }, 5000);
 }
@@ -509,6 +512,61 @@ function wireAlertHistory() {
     state.alertDev = b.dataset.adev;
     renderAlertHistory(await api.GetEvents("alerta"));
   }));
+}
+
+// ---------- falso positivo (3.1.2) ----------
+// O alerta que não foi radiação (leitura torta do aparelho) sai da lista, das
+// contas e do PDF, aqui e no celular. No RC102 o minuto é refeito sem a
+// leitura errada. Desfaz em Configurações › Níveis e alarmes › Falsos positivos.
+async function fpMark(d) {
+  const e = d.event, rc = d.device === "radiacode";
+  const peak = rc ? e.peak : e.peakUSv || 0;
+  const text = [`O alerta de ${lvlName(e)} das ${hhmm(e.time)} (${ddmm(e.time)}) sai da lista aqui e no celular.`];
+  if (rc && peak) text.push(`O minuto ${hhmm(e.peakAt || e.time)} é refeito sem a leitura de ${usvVal(peak)}.`);
+  text.push("Dá para desfazer em Configurações › Níveis e alarmes › Falsos positivos.");
+  if (!(await askConfirm({ title: "Marcar como falso positivo?", text, ok: "Marcar" }))) return;
+  let f;
+  try { f = await call(api.MarkFalsePositive, e.id); } catch (x) { return; }
+  toastBox("Marcado como falso positivo", "O alerta saiu da lista aqui e no celular.", { action: ["Desfazer", () => fpUndo(f.id)] });
+  await refreshAlerts();
+  fpLoadList();
+}
+async function fpUndo(id) {
+  try { await call(api.UnmarkFalsePositive, id); } catch (x) { return; }
+  toast("Alerta de volta na lista.");
+  await refreshAlerts();
+  fpLoadList();
+}
+async function fpLoadList() {
+  const ul = $("fpList");
+  if (!ul || !api.GetFalsePositives) return;
+  let list = [];
+  try { list = (await api.GetFalsePositives()) || []; } catch (x) { list = []; }
+  ul.replaceChildren();
+  for (const f of list) {
+    const li = document.createElement("li");
+    const info = document.createElement("div");
+    const t = document.createElement("span");
+    t.textContent = `${lvlName(f)} no ${f.device === "radiacode" ? "RC102" : "GMC-800"}`;
+    const w = document.createElement("span");
+    w.className = "small muted mono";
+    w.textContent = `${ddmm(f.time)} ${hhmm(f.time)}`;
+    info.append(t, w);
+    if (f.peakUSv) {
+      const s = document.createElement("span");
+      s.className = "small muted mono";
+      s.textContent = `pico ${usvVal(f.peakUSv)}`;
+      info.append(s);
+    }
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "btn small"; b.textContent = "Desfazer";
+    b.addEventListener("click", async () => {
+      if (await askConfirm({ title: "Desfazer o falso positivo?", text: "O alerta volta para a lista aqui e no celular, e o minuto volta como estava.", ok: "Desfazer" })) fpUndo(f.id);
+    });
+    li.append(info, b);
+    ul.appendChild(li);
+  }
+  $("fpEmpty").hidden = list.length > 0;
 }
 
 async function refreshEventsList() { renderList($("eventsList"), await api.GetEvents("evento"), 1000, "Nada por enquanto.", false); }

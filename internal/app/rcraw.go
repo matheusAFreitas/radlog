@@ -136,6 +136,8 @@ func (a *App) rcMergeFile(rel string, data []byte) int {
 // rcMergeMinutes junta os minutos de um AAAA-MM.csv (ou dose-) no arquivo
 // daqui, com o fileM. Devolve quantos entraram.
 func (a *App) rcMergeMinutes(name string, data []byte) int {
+	// minutos refeitos por um falso positivo (3.1.2): entra o corrigido
+	fix := a.fpMinuteFixes()
 	a.rc.fileM.Lock()
 	defer a.rc.fileM.Unlock()
 	dst := filepath.Join(a.rcDir(), name)
@@ -164,6 +166,9 @@ func (a *App) rcMergeMinutes(name string, data []byte) int {
 		}
 		if _, dup := have[k]; !dup {
 			have[k] = sc.Text()
+			if f, ok := fix[name+"|"+k]; ok {
+				have[k] = f
+			}
 			added++
 		}
 	}

@@ -738,6 +738,7 @@
           <div class="ad-head">
             <h3 id="adTitle">Detalhe do alerta</h3>
             <span class="small muted mono" id="adWhen"></span>
+            <button type="button" class="btn small ad-fp" id="btnAdFp" title="Leitura errada do aparelho, não radiação" hidden>Falso positivo</button>
           </div>
           <p class="small muted ad-empty" id="adEmpty" hidden>Nenhum alerta neste filtro.</p>
           <div class="ad-body" id="adBody">
@@ -2112,6 +2113,12 @@
           <button type="button" class="btn" id="btnTestAlarm">Testar alarme (5 s)</button>
           <button type="button" class="btn" id="btnTestDanger">Testar alarme de perigo (5 s)</button>
         </div>
+      </fieldset>
+      <fieldset id="fpCard">
+        <legend>Falsos positivos</legend>
+        <p class="small muted">Alertas marcados como leitura errada do aparelho. Não aparecem na lista, nas contas nem no PDF, aqui e no celular.</p>
+        <ul class="fp-list" id="fpList"></ul>
+        <p class="small muted" id="fpEmpty">Nenhum alerta marcado. Marque pelo botão "Falso positivo" no detalhe do alerta.</p>
       </fieldset>
     </div>
   </div>
