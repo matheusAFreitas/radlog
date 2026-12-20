@@ -2226,7 +2226,7 @@ function showSetSection(id, tab) {
   }
   if (["devcfg", "dcCalCard", "dcTube"].some((k) => setShown($(k)))) openDevCfg();
   if (setShown($("rcCfg"))) openRcCfg();
-  if (L.id === "alarm") { renderLadder(); alSync(); openDevCfg().then(alSync); openRcCfg(); }
+  if (L.id === "alarm") { renderLadder(); alSync(); openDevCfg().then(alSync); openRcCfg(); fpLoadList(); }
   if (L.id === "data" && state.setTab.data === "hist") renderMaturity();
 }
 
@@ -3641,7 +3641,7 @@ function listen() {
     updateAlarm();
     setAttention("real", !!r.attention);
   });
-  on("stored", () => refreshAll());
+  on("stored", () => { refreshAll(); if (state.setSec === "alarm") fpLoadList(); });
   on("countersync", (cs) => refreshCounterSync(cs));
   $("btnSyncDl").addEventListener("click", () => $("btnHistory").click());
   on("measure", (st) => renderMeasure(st));

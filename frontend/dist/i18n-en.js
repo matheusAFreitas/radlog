@@ -5191,7 +5191,24 @@ const I18N_EN = {
 "o serviço de clima respondeu, mas sem nenhuma hora de chuva": "the weather service answered, but without any hour of rain",
 "Clima: voltou a buscar a chuva.": "Weather: fetching the rain again.",
 "O motivo também fica em Eventos.": "The reason is also in Events.",
-"resposta vazia": "empty answer"
+"resposta vazia": "empty answer",
+"Atenção no GMC-800": "Attention on the GMC-800",
+"Alarme no GMC-800": "Alarm on the GMC-800",
+"Perigo no GMC-800": "Danger on the GMC-800",
+"Falso positivo": "False positive",
+"Leitura errada do aparelho, não radiação": "A bad reading from the device, not radiation",
+"Falsos positivos": "False positives",
+"Alertas marcados como leitura errada do aparelho. Não aparecem na lista, nas contas nem no PDF, aqui e no celular.": "Alerts marked as a bad reading from the device. They don't show in the list, the counts or the PDF, here and on the phone.",
+"Nenhum alerta marcado. Marque pelo botão \"Falso positivo\" no detalhe do alerta.": "No alert marked. Mark one with the \"False positive\" button in the alert details.",
+"Dá para desfazer em Configurações › Níveis e alarmes › Falsos positivos.": "You can undo it in Settings › Levels and alarms › False positives.",
+"Marcar como falso positivo?": "Mark as a false positive?",
+"Marcado como falso positivo": "Marked as a false positive",
+"O alerta saiu da lista aqui e no celular.": "The alert left the list here and on the phone.",
+"Alerta de volta na lista.": "Alert back on the list.",
+"Desfazer o falso positivo?": "Undo the false positive?",
+"O alerta volta para a lista aqui e no celular, e o minuto volta como estava.": "The alert returns to the list here and on the phone, and the minute goes back to how it was.",
+"o alerta ainda está acontecendo: dá para marcar quando ele acabar": "the alert is still happening: you can mark it when it ends",
+"falso positivo não encontrado": "false positive not found"
 },
 "patterns": [
 [
@@ -7580,6 +7597,16 @@ const I18N_EN = {
 ]
 ],
 [
+"alerta marcado como falso positivo: ",
+"^alerta marcado como falso positivo: ((?:(?! · ).)+?) \\(((?:(?! · ).)+?) alerta\\(s\\), ((?:(?! · ).)+?) minuto\\(s\\) refeito\\(s\\)\\)$",
+"alert marked as a false positive: ${1} (${2} alert(s), ${3} minute(s) redone)",
+[
+"alerta marcado como falso positivo: ",
+" alerta(s), ",
+" minuto(s) refeito(s))"
+]
+],
+[
 "Baixado e conferido. Troca sozinho quando o CPM voltar ao normal (agora: ",
 "^Baixado e conferido\\. Troca sozinho quando o CPM voltar ao normal \\(agora: ((?:(?! · ).)+?)\\)\\.$",
 "Downloaded and checked. Switches on its own when the CPM is back to normal (now: ${1}).",
@@ -9723,6 +9750,16 @@ const I18N_EN = {
 ]
 ],
 [
+"O alerta de ",
+"^O alerta de ((?:(?! · ).)+?) das ((?:(?! · ).)+?) \\(((?:(?! · ).)+?)\\) sai da lista aqui e no celular\\.$",
+"The ${1} alert at ${2} (${3}) leaves the list here and on the phone.",
+[
+"O alerta de ",
+" das ",
+") sai da lista aqui e no celular."
+]
+],
+[
 "Dose medida no período escolhido no cartão de dose: ",
 "^Dose medida no período escolhido no cartão de dose: ((?:(?! · ).)+?)\\.$",
 "Dose measured in the period chosen on the dose card: ${1}.",
@@ -11539,6 +11576,14 @@ const I18N_EN = {
 ]
 ],
 [
+"não consegui gravar os falsos positivos (",
+"^não consegui gravar os falsos positivos \\(((?:(?! · ).)+?)\\)$",
+"couldn't save the false positives (${1})",
+[
+"não consegui gravar os falsos positivos ("
+]
+],
+[
 "Medição de ",
 "^Medição de ((?:(?! · ).)+?): ((?:(?! · ).)+?) ± ((?:(?! · ).)+?) CPM sobre o fundo \\(((?:(?! · ).)+?)σ\\) — ((?:(?! · ).)+?)$",
 "Measurement of ${1}: ${2} ± ${3} CPM above background (${4}σ) — ${5}",
@@ -12533,6 +12578,15 @@ const I18N_EN = {
 "radonscan: cômodo ",
 " desde ",
 " (correção "
+]
+],
+[
+"O minuto ",
+"^O minuto ((?:(?! · ).)+?) é refeito sem a leitura de ((?:(?! · ).)+?)\\.$",
+"The ${1} minute is redone without the ${2} reading.",
+[
+"O minuto ",
+" é refeito sem a leitura de "
 ]
 ],
 [
@@ -16522,6 +16576,14 @@ const I18N_EN = {
 "request refused (error ${1})",
 [
 "pedido recusado (erro "
+]
+],
+[
+"falso positivo desfeito: ",
+"^falso positivo desfeito: ((?:(?! · ).)+?)$",
+"false positive undone: ${1}",
+[
+"falso positivo desfeito: "
 ]
 ],
 [

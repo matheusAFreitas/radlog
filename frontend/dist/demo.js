@@ -55,7 +55,7 @@ function demoGrade(ps, live) {
 }
 // a versão do app (igual à do internal/app/version.go: o CI confere)
 const demoObjTest = {};
-const DEMO_VERSION = "3.1.1";
+const DEMO_VERSION = "3.1.2";
 
 // 2.107.0: trechos de cômodo (o caso de 25/11: voltou "sala" e só trocou
 // 1h20 depois), cômodos e correções, tudo só na memória da demonstração
@@ -156,6 +156,7 @@ function makeDemoApi(opts) {
     { time: now - 5 * 36e5 + 150e3, text: "Alarme no RC102: 1,24 µSv/h (alarme 2 do aparelho: 1,20)", kind: "alerta", level: "alarme", cpm: 1.24, peak: 1.62, peakAt: now - 5 * 36e5 + 200e3, end: now - 5 * 36e5 + 260e3, device: "radiacode" },
   ].sort((x, y) => x.time - y.time).map((e, i) => ({ id: i + 1, ...e }));
   let demoAlerts = [], demoAlertSeq = 1000;
+  const demoFp = [];
   const mt = now - 40 * 60e3;
   let measurements = [{ id: 1, name: demoOwn("Banana com casca", "Banana with peel"), note: "", time: mt,
     bg: { counts: 155, seconds: 300, cpm: 31, errCPM: 2.5, usv: 0.2, start: mt, end: mt + 300e3 },
@@ -726,7 +727,19 @@ const demoRc = () => {
     ResetReportDir: async () => { settings.reportDir = ""; return api.GetReportDir(); },
     OpenReportDir: async () => {},
     // como o servidor (2.29): alertas do GMC levam o fator da hora e o pico em µSv/h
-    GetEvents: async (kind) => events.concat(demoAlerts).filter((e) => !kind || e.kind === kind).map(usvEv).sort((x, y) => y.time - x.time),
+    GetEvents: async (kind) => events.concat(demoAlerts).filter((e) => (!kind || e.kind === kind) && !demoFp.some((f) => f.ids.includes(e.id))).map(usvEv).sort((x, y) => y.time - x.time),
+    // falso positivo (3.1.2): some da lista; desfazer traz de volta
+    GetFalsePositives: async () => demoFp.map((f) => f.v),
+    MarkFalsePositive: async (id) => {
+      const e = events.concat(demoAlerts).find((x) => x.id === id && x.kind === "alerta");
+      if (!e) throw new Error("alerta não encontrado");
+      if (e.active || !(e.end || e.retro)) throw new Error("o alerta ainda está acontecendo: dá para marcar quando ele acabar");
+      const u = usvEv(e);
+      const v = { id: `${e.device || ""}|${Math.floor(e.time / 1000)}|${e.level || lvlCls(e)}`, on: true, t: Date.now(), device: e.device || "", level: e.level || lvlCls(e), time: e.time, end: e.end, peak: e.peak, peakUSv: e.device === "radiacode" ? e.peak : u.peakUSv };
+      demoFp.push({ ids: [e.id], v });
+      return v;
+    },
+    UnmarkFalsePositive: async (id) => { const i = demoFp.findIndex((f) => f.v.id === id); if (i >= 0) demoFp.splice(i, 1); },
     GetAlertDetail: async (id) => {
       const e = events.concat(demoAlerts).find((x) => x.id === id);
       if (!e) throw new Error("alerta não encontrado");

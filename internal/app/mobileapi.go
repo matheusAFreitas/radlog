@@ -25,6 +25,7 @@ var MobileMethods = []string{
 	"GetChart",
 	"GetCloud",
 	"GetEvents",
+	"GetFalsePositives",
 	"GetLogs",
 	"GetMeasure",
 	"GetPeriods",
@@ -35,6 +36,7 @@ var MobileMethods = []string{
 	"GetSettings",
 	"GetWhereabouts",
 	"LeaveHome",
+	"MarkFalsePositive",
 	"ReconnectRadiacode",
 	"ResetRcSpectrum",
 	"SavePeriod",
@@ -47,4 +49,5 @@ var MobileMethods = []string{
 	"StartMeasurePhase",
 	"StopMeasure",
 	"UndoRcSettings",
+	"UnmarkFalsePositive",
 }

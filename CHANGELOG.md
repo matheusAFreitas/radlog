@@ -1,5 +1,29 @@
 # Versões
 
+## 3.1.2
+- Alertas: botão "Falso positivo" para o alerta que não foi radiação (uma
+  leitura errada do aparelho, como o Perigo de 143 µSv/h de 19/12). Fica no
+  fim dos detalhes do alerta no celular e no topo do detalhe no PC, só em
+  alertas que já acabaram, e pede confirmação. Marcado, o alerta (com os
+  outros do mesmo episódio) sai da lista, das contas e do PDF no PC e no
+  celular, e não volta na sincronização. No RC102, o minuto é refeito sem as
+  leituras erradas, e o pico do dia acompanha. Dá para desfazer pelo aviso
+  logo depois, ou em Ajustes › Falsos positivos (celular) e Configurações ›
+  Níveis e alarmes › Falsos positivos (PC): o alerta e o minuto voltam como
+  estavam.
+
+**English**
+- Alerts: a "False positive" button for an alert that wasn't radiation (a
+  bad reading from the device, like the 143 µSv/h Danger on 19/12). It's at
+  the end of the alert details on the phone and at the top of the details on
+  the PC, only on alerts that have ended, and it asks first. Once marked, the
+  alert (with the others of the same episode) leaves the list, the counts and
+  the PDF on the PC and the phone, and doesn't come back with sync. On the
+  RC102, the minute is redone without the bad readings, and the day's peak
+  follows. You can undo it from the notice right after, or in Settings ›
+  False positives (phone) and Settings › Levels and alarms › False positives
+  (PC): the alert and the minute come back as they were.
+
 ## 3.1.1
 - RC102: corrigida uma leitura falsa que podia disparar Perigo. O firmware
   4.15 manda um byte a mais (0) depois de cada leitura ao vivo, e o app já

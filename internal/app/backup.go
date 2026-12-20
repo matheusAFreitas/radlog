@@ -116,7 +116,7 @@ func (a *App) writeBackup(w io.Writer) error {
 		return err
 	}
 	a.mu.Lock()
-	files := []string{"alertas.csv", "eventos.csv", tombsFile, "fora-de-casa.json", "medicoes.json", "anotacoes.json", "chuva.json", "chuva-radar.json", rainDaysFile, cfgHistFile, calHistFile, intercalFile, plannedFile}
+	files := []string{"alertas.csv", "eventos.csv", tombsFile, fpFileName, "fora-de-casa.json", "medicoes.json", "anotacoes.json", "chuva.json", "chuva-radar.json", rainDaysFile, cfgHistFile, calHistFile, intercalFile, plannedFile}
 	a.mu.Unlock()
 	months, _ := filepath.Glob(filepath.Join(a.dataDir, "leituras", "*.csv"))
 	for _, m := range months {
@@ -314,6 +314,16 @@ func (a *App) mergeZip(src string, backup bool) (MergeResult, error) {
 		res.Minutes += len(added)
 	}
 
+	// falsos positivos (3.1.2): antes dos alertas, para os marcados não voltarem
+	if f, ok := files[fpFileName]; ok {
+		if b, err := readZipFile(f); err == nil {
+			var list []*FalsePos
+			if json.Unmarshal(b, &list) == nil {
+				a.fpMerge(list)
+			}
+		}
+	}
+
 	// eventos e alertas
 	for _, name := range []string{"alertas.csv", "eventos.csv"} {
 		f, ok := files[name]
@@ -342,7 +352,7 @@ func (a *App) mergeZip(src string, backup bool) (MergeResult, error) {
 				have[eventKey(e)] = true
 			}
 			for _, e := range incoming {
-				if have[eventKey(e)] {
+				if have[eventKey(e)] || a.fpBlockedLocked(e) {
 					continue
 				}
 				have[eventKey(e)] = true
