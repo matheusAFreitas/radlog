@@ -30,6 +30,7 @@ var MobileMethods = []string{
 	"GetMeasure",
 	"GetPeriods",
 	"GetRadiacode",
+	"GetRcSearch",
 	"GetRcSettings",
 	"GetRcSpectrogram",
 	"GetRcSpectrum",

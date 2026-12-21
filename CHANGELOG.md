@@ -1,5 +1,35 @@
 # Versões
 
+## 3.3.0
+- Celular: Buscar fonte, na aba RC102. A contagem do RC102 ao vivo em CPS,
+  com número grande, atualizando 2 vezes por segundo (as amostras de 0,5 s do
+  aparelho, as mesmas do modo busca do PC). Mostra quantas vezes está acima
+  do fundo, a seta de subindo, descendo ou estável, uma barra do fundo até o
+  pico (com "há quantos segundos" e Zerar pico) e os últimos 30 s.
+  - Média: Rápida (último segundo), Auto (fica longa enquanto nada muda e
+    curta quando a contagem pula) e Lenta (10 s).
+  - Fundo: o de casa, ou "Marcar fundo aqui" (média dos últimos 10 s), que
+    vale só nessa busca.
+  - Som pelo celular: Tique (um clique por contagem) ou Tom (um apito que
+    fica mais agudo quanto mais acima do fundo). Para quando a tela sai de
+    vista.
+  - A tela fica acesa enquanto a busca está aberta. Nada disso é gravado.
+
+**English**
+- Phone: Find source, in the RC102 tab. The RC102's live count in CPS, in
+  big numbers, updating twice a second (the device's 0.5 s samples, the same
+  as the PC's search mode). Shows how many times above background it is, a
+  rising, falling or steady arrow, a bar from background to peak (with "how
+  many seconds ago" and Reset peak) and the last 30 s.
+  - Averaging: Fast (last second), Auto (long while nothing changes, short
+    when the count jumps) and Slow (10 s).
+  - Background: home, or "Mark background here" (average of the last 10 s),
+    which only lasts for that search.
+  - Sound on the phone: Click (one click per count) or Tone (a beep that gets
+    higher the further above background). Stops when the screen goes out of
+    view.
+  - The screen stays on while the search is open. None of this is recorded.
+
 ## 3.2.1
 - Celular: o botão e o gesto de voltar do Android fechavam o app em vez de
   voltar. No Android 16 em diante o sistema não avisa mais o app do jeito

@@ -16,6 +16,7 @@ func GetLogs(app.LogQuery) (app.LogResult, error)
 func GetMeasure() (app.MeasureState)
 func GetPeriods() ([]app.Period)
 func GetRadiacode() (app.RcState)
+func GetRcSearch(int64) (app.RcSearch)
 func GetRcSettings() (app.RcSettings, error)
 func GetRcSpectrogram(int64, int64, int, float64) (app.RcSpectrogram, error)
 func GetRcSpectrum(bool) (app.RcSpectrum, error)
@@ -70,6 +71,7 @@ type app.MeasureState {phase string; seconds int; elapsed int; counts int; name 
 type app.Period {id int64; from int64; to int64; name string; gmc string; radiacode string; notHome bool; planned int64; estimated bool; uid string; edited int64}
 type app.RadonRoom {id string; name string}
 type app.RcLimits {attn float64; alarm float64; danger float64; device bool}
+type app.RcSearch {live bool; now int64; pts []app.rcSearchPt; raw bool; cps float64; usv float64; refCps float64; refUsv float64; ble bool}
 type app.RcSettings {(embutido) radiacode.Settings; canUndo bool; undoAt string; unchanged bool}
 type app.RcSpectrogram {from int64; to int64; rowSec int; eMax float64; bins int; rows [][]float64; secs []float64; cps []float64; gap []bool; first int64}
 type app.RcSpectrum {seconds float64; a [3]float64; counts []uint32; accum bool}
@@ -82,6 +84,7 @@ type app.SpecPeak {group string; nuclide string; kev float64; net float64; sigma
 type app.Whereabouts {gmc string; radiacode string; normal bool; personal string; home string; since int64; notHome bool; open *app.Period; live map[string]app.DevLive}
 type app.alertBreak {from int64; to int64; reason string}
 type app.fpMinute {file string; key string; orig []string; fix string; bad int}
+type app.rcSearchPt {t int64; sec float64; cps float64; usv float64}
 type levels.Levels {attentionCPM int; dangerCPM int; attentionUSv float64; dangerUSv float64; snoozeMin int; satMaxUSv float64; satDropUSv float64; satHoldSec int; rcSatUSv float64; deadTimeOn bool; deadTimeUs float64}
 type radiacode.AlarmLimits {CountRate1 float64; CountRate2 float64; DoseRate1 float64; DoseRate2 float64; Dose1 float64; Dose2 float64; ShowSv bool; ShowCPM bool}
 type radiacode.BLEDevice {address string; name string; rssi int; paired bool}

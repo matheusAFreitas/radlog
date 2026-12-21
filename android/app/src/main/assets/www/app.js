@@ -21,7 +21,7 @@ window.__rl = {
     if (res && res.e) w.reject(new Error(res.e)); else w.resolve(res ? res.r : null);
   },
   event(name, data) { (evHandlers[name] || []).forEach((f) => { try { f(data); } catch (e) { console.error(e); } }); },
-  back() { if (!$("sheet").hidden) closeSheet(); else if (state.rcView === "espectro") spClose(); else if (state.rcView === "medir") mdClose(); else if (state.rcView) { state.rcView = ""; render(); } else if (state.alertView) adClose(); else if (state.tab !== "agora") go("agora"); else nat("exit"); },
+  back() { if (!$("sheet").hidden) closeSheet(); else if (state.rcView === "espectro") spClose(); else if (state.rcView === "medir") mdClose(); else if (state.rcView === "busca") bsClose(); else if (state.rcView) { state.rcView = ""; render(); } else if (state.alertView) adClose(); else if (state.tab !== "agora") go("agora"); else nat("exit"); },
 };
 const on = (name, f) => (evHandlers[name] = evHandlers[name] || []).push(f);
 function call(method, ...args) {
@@ -140,7 +140,7 @@ function renderBand() {
 }
 
 function go(tab) {
-  if (state.rcView && tab !== "rc102") { clearInterval(sp.timer); sp.timer = 0; state.rcView = ""; }
+  if (state.rcView && tab !== "rc102") { clearInterval(sp.timer); sp.timer = 0; if (state.rcView === "busca") bsStop(); state.rcView = ""; }
   if (state.alertView && tab !== "alertas") { clearInterval(ad.timer); ad.timer = 0; state.alertView = ""; }
   if (tab === "alertas" && state.tab === "alertas" && state.alertView) { adClose(); return; }
   state.tab = tab;
@@ -169,7 +169,7 @@ function render() {
   if (!state.paired) m.innerHTML = firstRun();
   else if (state.tab === "alertas") m.innerHTML = state.alertView && ad.ev ? alertaDet() : alertas();
   else if (state.tab === "ajustes") m.innerHTML = ajustes();
-  else if (state.tab === "rc102") m.innerHTML = state.rcView === "espectro" ? espectro() : state.rcView === "medir" ? medir() : state.rcView === "sgram" ? sgram() : rc102();
+  else if (state.tab === "rc102") m.innerHTML = state.rcView === "espectro" ? espectro() : state.rcView === "medir" ? medir() : state.rcView === "sgram" ? sgram() : state.rcView === "busca" ? busca() : rc102();
   else m.innerHTML = agora();
   bind();
 }
@@ -338,6 +338,7 @@ async function loadRcUnit() {
 // linha curta; bateria, temperatura e firmware numa linha, com Reconectar e
 // Soltar juntos embaixo
 const RC_TILES = () => [
+  ["rBusca", T("Buscar fonte"), T("leitura rápida e som"), '<circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/>'],
   ["rSpec", T("Espectro"), T("picos e isótopos"), '<path d="M3 20h18M4 18c2 0 2-10 4-10s2 6 4 6 2-11 4-11 2 15 4 15"/>'],
   ["rSgram", T("Espectrograma"), T("ao longo do tempo"), '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M3 14h18M9 4v16"/>'],
   ["rMeas", T("Medir objeto"), T("fundo, objeto, resultado"), '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2.6" fill="currentColor"/>'],
@@ -370,6 +371,227 @@ function rc102() {
     + `</div></div>`;
   return h;
 }
+
+// ---------------- Buscar fonte (3.3.0) ----------------
+// O mesmo modo busca do PC (GetRcSearch): a cada 0,5 s pergunta o que chegou
+// do aparelho (amostras curtas de ~0,5 s) e mostra a contagem com uma média
+// que se adapta. Fundo: o de casa (convertido para CPS) ou o marcado aqui.
+// Som pelo celular: um clique por contagem ou um tom que sobe com "× o
+// fundo". Nada é gravado; a tela fica acesa enquanto a busca está aberta.
+// (O radar com bússola entra depois, embaixo do gráfico.)
+const bs = { timer: 0, busy: false, live: false, raw: true, ble: false, pts: [], hist: [], last: 0, sm: 0, win: 0, k: 0, ref24: 0, myRef: 0, max: 0, maxAt: 0, ctx: null, osc: null, gain: null, buf: null };
+const BS_KEEP = 40e3, BS_CHART = 30e3;
+const bsPref = (k, d, ok) => { try { const v = localStorage.getItem(k); return ok.includes(v) ? v : d; } catch (e) { return d; } };
+bs.avg = bsPref("bsAvg", "auto", ["rapida", "auto", "lenta"]);
+bs.sound = bsPref("bsSound", "", ["", "tique", "tom"]);
+
+function bsOpen() {
+  state.rcView = "busca";
+  Object.assign(bs, { live: !!(state.rc && state.rc.state === "conectado"), redraw: true, pts: [], hist: [], last: 0, sm: 0, win: 0, myRef: 0, max: 0, maxAt: 0 });
+  render(); $("main").scrollTop = 0;
+  nat("keepOn", "true").catch(() => {});
+  if (bs.sound) bsSound(bs.sound); // o toque no botão libera o som
+  clearInterval(bs.timer);
+  bs.timer = setInterval(bsTick, 500);
+  bsTick();
+}
+function bsStop() {
+  clearInterval(bs.timer); bs.timer = 0;
+  bsSoundOff();
+  nat("keepOn", "false").catch(() => {});
+}
+function bsClose() { bsStop(); state.rcView = ""; render(); }
+
+// fundo: o marcado aqui, ou o de casa (µSv/h da mediana de 7 dias, em CPS
+// pela razão CPS/µSv/h do aparelho agora); sem casa, a mediana de 24 h
+function bsRef() {
+  if (bs.myRef > 0) return bs.myRef;
+  const home = ((state.rc && state.rc.stats) || {}).bgUSv;
+  if (home > 0 && bs.k > 0) return home / bs.k;
+  return bs.ref24;
+}
+// média: Rápida = último 1 s; Lenta = 10 s; Auto = a maior janela (até
+// 10 s) que ainda combina com o último segundo (3σ), como no PC
+function bsSmooth() {
+  const p = bs.pts; if (!p.length) return { v: 0, s: 0 };
+  let c1 = 0, s1 = 0;
+  for (let i = p.length - 1; i >= 0 && s1 < 0.99; i--) { c1 += p[i].cps * p[i].sec; s1 += p[i].sec; }
+  const fast = c1 / s1;
+  if (bs.avg === "rapida") return { v: fast, s: s1 };
+  let best = { v: fast, s: s1 }, c = 0, s = 0;
+  for (let j = p.length - 1; j >= 0 && s < 9.99; j--) {
+    c += p[j].cps * p[j].sec; s += p[j].sec;
+    const m = c / s;
+    if (bs.avg === "auto" && Math.abs(fast - m) > 3 * Math.sqrt(Math.max(m, 0.5) / s1)) break;
+    best = { v: m, s };
+  }
+  return best;
+}
+// seta: últimos 3 s contra os 10 s antes deles
+function bsTrend() {
+  const p = bs.pts; if (!p.length) return "";
+  const end = p[p.length - 1].t;
+  let c1 = 0, s1 = 0, c0 = 0, s0 = 0;
+  for (let i = p.length - 1; i >= 0; i--) {
+    const age = end - p[i].t;
+    if (age < 3000) { c1 += p[i].cps * p[i].sec; s1 += p[i].sec; } else if (age < 13000) { c0 += p[i].cps * p[i].sec; s0 += p[i].sec; } else break;
+  }
+  if (s1 < 2 || s0 < 5) return "";
+  const r1 = c1 / s1, r0 = c0 / s0, sig = Math.sqrt(Math.max(r1, 0.5) / s1 + Math.max(r0, 0.5) / s0);
+  if (r1 - r0 > 2.5 * sig && r1 > r0 * 1.05) return "up";
+  if (r0 - r1 > 2.5 * sig && r1 < r0 * 0.95) return "down";
+  return "flat";
+}
+
+async function bsTick() {
+  if (state.rcView !== "busca" || bs.busy) return;
+  bs.busy = true;
+  let r = null;
+  try { r = await call("GetRcSearch", bs.last || Date.now() - BS_KEEP); } catch (e) { r = null; }
+  bs.busy = false;
+  if (state.rcView !== "busca") return;
+  const was = bs.live;
+  bs.live = !!(r && r.live);
+  if (!bs.live) { bsSoundGain(0); if (was) bsRedraw(); return; }
+  bs.raw = r.raw; bs.ble = r.ble; bs.ref24 = r.refCps || 0;
+  if (r.cps > 0 && r.usv > 0) bs.k = r.usv / r.cps;
+  else if (!bs.k && r.refCps > 0) bs.k = r.refUsv / r.refCps;
+  const fresh = r.pts || [];
+  for (const p of fresh) {
+    if (bs.pts.length && p.t - bs.pts[bs.pts.length - 1].t > 3000) { bs.pts = []; bs.hist = []; } // caiu: recomeça
+    bs.pts.push(p);
+  }
+  if (fresh.length) bs.last = fresh[fresh.length - 1].t;
+  const cut = r.now - BS_KEEP;
+  while (bs.pts.length && bs.pts[0].t < cut) bs.pts.shift();
+  const m = bsSmooth();
+  bs.sm = m.v; bs.win = m.s;
+  if (fresh.length) { bs.hist.push({ t: bs.last, v: bs.sm }); while (bs.hist.length && bs.hist[0].t < cut) bs.hist.shift(); }
+  if (bs.sm > bs.max) { bs.max = bs.sm; bs.maxAt = Date.now(); }
+  bsPlay(fresh);
+  // a 1ª leitura traz o fundo e a razão µSv/h por CPS: redesenha tudo uma vez
+  if (!was || bs.redraw) { bs.redraw = false; bsRedraw(); } else bsUpdate();
+}
+function bsRedraw() { if (state.tab === "rc102" && state.rcView === "busca" && $("sheet").hidden) { const y = $("main").scrollTop; render(); $("main").scrollTop = y; } }
+
+const bsNum = (v) => fmt(v, v < 100 ? 1 : 0);
+function bsChart() {
+  const W = 344, H = 80, end = bs.pts.length ? bs.pts[bs.pts.length - 1].t : Date.now(), ref = bsRef();
+  const raw = bs.pts.filter((p) => p.t > end - BS_CHART), sm = bs.hist.filter((p) => p.t > end - BS_CHART);
+  const top = Math.max(5, ref * 1.6, ...raw.map((p) => p.cps), ...sm.map((p) => p.v)) * 1.08;
+  const x = (t) => (W - ((end - t) / BS_CHART) * W).toFixed(1), y = (v) => (H - 3 - (v / top) * (H - 6)).toFixed(1);
+  const line = (a, f) => a.map((p, i) => `${i ? "L" : "M"}${x(p.t)} ${y(f(p))}`).join("");
+  return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" style="width:100%;height:${H}px;display:block">`
+    + (ref > 0 ? `<line x1="0" x2="${W}" y1="${y(ref)}" y2="${y(ref)}" stroke="#8C969E" stroke-dasharray="4 4" vector-effect="non-scaling-stroke"/>` : "")
+    + (raw.length > 1 ? `<path d="${line(raw, (p) => p.cps)}" fill="none" stroke="#5D666E" stroke-width="1" vector-effect="non-scaling-stroke"/>` : "")
+    + (sm.length > 1 ? `<path d="${line(sm, (p) => p.v)}" fill="none" stroke="#F472B6" stroke-width="2" vector-effect="non-scaling-stroke"/>` : "")
+    + `</svg>`;
+}
+// partes que mudam a cada 0,5 s (sem redesenhar a tela: o toque nos botões não se perde)
+function bsParts() {
+  const v = bs.sm, ref = bsRef(), ratio = ref > 0 ? v / ref : 0, tr = bsTrend();
+  const err = bs.win > 0 && v > 0 ? 100 / Math.sqrt(v * bs.win) : 0;
+  const sub = [ref > 0 ? `<b class="mono" style="color:var(--fg)">${esc(T("{0}× o fundo", fmt(ratio, ratio < 10 ? 1 : 0)))}</b>` : esc(T("sem fundo ainda")),
+    bs.k > 0 ? `${usv(v * bs.k)} µSv/h` : "", err > 0 ? `±${fmt(Math.min(err, 99), 0)}%` : ""].filter(Boolean).join(" · ");
+  const topV = Math.max(ref * 2, bs.max * 1.15, v * 1.15, 1), pc = (x) => Math.max(0, Math.min(100, (x / topV) * 100)).toFixed(1);
+  const age = bs.max > 0 ? Math.max(0, Math.round((Date.now() - bs.maxAt) / 1000)) : 0;
+  return {
+    bsN: bsNum(v),
+    bsTr: tr === "up" ? `<span style="color:#F5B84A">▲ ${esc(T("subindo"))}</span>` : tr === "down" ? `<span style="color:#7CC7FF">▼ ${esc(T("descendo"))}</span>` : tr === "flat" ? `<span style="color:var(--dim)">● ${esc(T("estável"))}</span>` : "",
+    bsSub: sub,
+    bsBar: `<div class="f" style="width:${pc(v)}%"></div>` + (ref > 0 ? `<div class="mk ref" style="left:${pc(ref)}%"></div>` : "") + (bs.max > 0 ? `<div class="mk" style="left:${pc(bs.max)}%"></div>` : ""),
+    bsLab: `<span>${ref > 0 ? esc(T("fundo {0}", bsNum(ref))) : ""}</span><span>${bs.max > 0 ? esc(T("pico {0} · há {1} s", bsNum(bs.max), age)) : ""}</span>`,
+    bsCh: bsChart(),
+  };
+}
+function bsUpdate() {
+  if (state.rcView !== "busca" || !$("bsN")) return;
+  const p = bsParts();
+  for (const id in p) { const el = $(id); if (el && el.innerHTML !== p[id]) el.innerHTML = p[id]; }
+}
+
+function busca() {
+  let h = `<div class="subhead"><button id="bsBack" aria-label="${esc(T("Voltar"))}">‹</button><b>${esc(T("Buscar fonte"))}</b><span class="small">${esc(bs.raw ? T("amostras de 0,5 s") : T("de 1 em 1 s"))}</span></div>`;
+  if (!bs.live) {
+    const rc = state.rc || {};
+    const msg = isOff(rc) ? T("O RC102 está com o PC") : rc.state === "conectando" ? T("Conectando ao RC102…") : T("Conecte o RC102 para buscar.");
+    return h + `<div class="card"><span>${esc(msg)}</span><span class="small">${esc(T("A busca começa sozinha quando ele conectar."))}</span></div>`;
+  }
+  const p = bsParts(), ref = bsRef();
+  const seg = (id, cur, opts) => `<span class="seg" id="${id}">${opts.map(([v, l]) => `<button data-v="${v}" class="${v === cur ? "on" : ""}">${esc(l)}</button>`).join("")}</span>`;
+  h += `<div class="card bs">`
+    + `<div class="bsTop"><span class="bsN" id="bsN">${p.bsN}</span><span class="small">CPS</span><span class="bsTr" id="bsTr">${p.bsTr}</span></div>`
+    + `<div class="small" id="bsSub">${p.bsSub}</div>`
+    + `<div class="meter" id="bsBar">${p.bsBar}</div>`
+    + `<div class="mlab" id="bsLab">${p.bsLab}</div></div>`;
+  h += `<div class="card"><div class="chhead"><span class="k">${esc(T("Últimos 30 s"))}</span><span class="small">${esc(T("tracejado = fundo"))}</span></div><div id="bsCh">${p.bsCh}</div></div>`;
+  h += `<div class="card" style="gap:10px">`
+    + `<div class="chhead"><span class="k">${esc(T("Som"))}</span>${seg("bsSound", bs.sound, [["", T("Mudo")], ["tique", T("Tique")], ["tom", T("Tom")]])}</div>`
+    + `<div class="chhead"><span class="k">${esc(T("Média"))}</span>${seg("bsAvg", bs.avg, [["rapida", T("Rápida")], ["auto", T("Auto")], ["lenta", T("Lenta")]])}</div>`
+    + `<span class="small">${esc(bs.myRef > 0 ? T("Fundo marcado aqui.") : T("Fundo: o de casa."))}${bs.ble ? " " + esc(T("Pelo Bluetooth chega com 1 a 2 s de atraso.")) : ""}${bs.myRef > 0 ? ` <button class="lnk" id="bsHome">${esc(T("Voltar ao de casa"))}</button>` : ""}</span></div>`;
+  h += `<div class="acts"><button class="btn sm" id="bsMark">${esc(T("Marcar fundo aqui"))}</button>`
+    + `<button class="btn sm" id="bsZero">${esc(T("Zerar pico"))}</button></div>`;
+  return h + (ref > 0 ? "" : `<span class="small">${esc(T("Ainda não há fundo de casa: use \"Marcar fundo aqui\" longe da fonte."))}</span>`);
+}
+function bindBusca() {
+  const q = (id, f) => { const el = $(id); if (el) el.onclick = f; };
+  q("bsBack", bsClose);
+  q("bsZero", () => { bs.max = bs.sm; bs.maxAt = Date.now(); bsUpdate(); });
+  q("bsMark", () => {
+    // média dos últimos 10 s
+    const p = bs.pts, end = p.length ? p[p.length - 1].t : 0;
+    let c = 0, s = 0;
+    for (let i = p.length - 1; i >= 0 && end - p[i].t < 10000; i--) { c += p[i].cps * p[i].sec; s += p[i].sec; }
+    if (s < 3) { toast(T("Espere alguns segundos de leitura.")); return; }
+    bs.myRef = c / s; bsRedraw(); toast(T("Fundo marcado: {0} CPS", bsNum(bs.myRef)));
+  });
+  q("bsHome", () => { bs.myRef = 0; bsRedraw(); });
+  document.querySelectorAll("#bsSound button").forEach((b) => (b.onclick = () => { bs.sound = b.dataset.v; try { localStorage.setItem("bsSound", bs.sound); } catch (e) { /* */ } bsSound(bs.sound); bsRedraw(); }));
+  document.querySelectorAll("#bsAvg button").forEach((b) => (b.onclick = () => { bs.avg = b.dataset.v; try { localStorage.setItem("bsAvg", bs.avg); } catch (e) { /* */ } const m = bsSmooth(); bs.sm = m.v; bs.win = m.s; bsRedraw(); }));
+}
+
+// som: cliques (um por contagem, espalhados no tempo da amostra, até ~50/s)
+// ou um tom que fica mais agudo quanto mais acima do fundo
+function bsAudio() {
+  if (!bs.ctx) { try { bs.ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return null; } }
+  bs.ctx.resume();
+  return bs.ctx;
+}
+function bsSoundOff() {
+  if (bs.osc) { try { bs.osc.stop(); } catch (e) { /* já parou */ } bs.osc = null; bs.gain = null; }
+  if (bs.ctx) bs.ctx.suspend();
+}
+function bsSound(mode) {
+  bsSoundOff();
+  if (!mode) return;
+  const ctx = bsAudio(); if (!ctx) return;
+  if (mode === "tom") {
+    bs.osc = ctx.createOscillator(); bs.gain = ctx.createGain();
+    bs.osc.type = "sine"; bs.gain.gain.value = 0;
+    bs.osc.connect(bs.gain).connect(ctx.destination); bs.osc.start();
+  }
+}
+function bsSoundGain(g) { if (bs.gain && bs.ctx) bs.gain.gain.setTargetAtTime(g, bs.ctx.currentTime, 0.05); }
+function bsClicks(n, dur) {
+  const ctx = bs.ctx, now = ctx.currentTime;
+  if (!bs.buf) { const b = ctx.createBuffer(1, Math.round(ctx.sampleRate * 0.002), ctx.sampleRate); const d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length); bs.buf = b; }
+  for (let k = 0; k < n; k++) { const s = ctx.createBufferSource(); s.buffer = bs.buf; const g = ctx.createGain(); g.gain.value = 0.35; s.connect(g).connect(ctx.destination); s.start(now + Math.random() * dur); }
+}
+function bsPlay(fresh) {
+  if (!bs.sound || !bs.ctx || document.hidden) { bsSoundGain(0); return; }
+  if (bs.sound === "tique") {
+    for (const p of fresh) { const n = Math.min(Math.round(50 * p.sec), Math.round(p.cps * p.sec)); if (n > 0) bsClicks(n, p.sec); }
+  } else if (bs.osc) {
+    const ref = bsRef() || bs.sm || 1, r = Math.max(0.5, bs.sm / ref);
+    bs.osc.frequency.setTargetAtTime(Math.min(1760, 220 * Math.pow(2, Math.log2(r) * 1.5 + 1)), bs.ctx.currentTime, 0.12);
+    bsSoundGain(0.06);
+  }
+}
+// tela fora de vista (outro app, tela apagada): som para; ao voltar, segue
+document.addEventListener("visibilitychange", () => {
+  if (state.rcView !== "busca" || !bs.ctx) return;
+  if (document.hidden) { bsSoundGain(0); bs.ctx.suspend(); } else if (bs.sound) bs.ctx.resume();
+});
 
 // ---------------- Espectro ----------------
 // O RC102 junta dois espectros: o da tela dele (recomeça quando zera) e o
@@ -1572,6 +1794,8 @@ function bind() {
   if (state.rcView === "medir") bindMedir();
   q("rSgram", sgOpen);
   if (state.rcView === "sgram") bindSgram();
+  q("rBusca", bsOpen);
+  if (state.rcView === "busca") bindBusca();
   q("rRecon", reconnectRc);
   q("sLog", copyLog);
   q("sTest", () => { const m = (state.settings || {}).alarmSound || "sirene"; nat("testAlarm", m === "mudo" ? "sirene" : m).catch(() => {}); });
@@ -1728,6 +1952,16 @@ const mock = (() => {
     call(m) {
       switch (m) {
         case "GetRadiacode": case "ReconnectRadiacode": return ok(rc);
+        case "GetRcSearch": { // ?cena=fonte: chegando perto de uma fonte
+          const t1 = Date.now(), since = Math.max(arguments[1][0] || 0, t1 - 40e3), pts = [];
+          for (let t = Math.ceil((since + 1) / 500) * 500; t <= t1; t += 500) {
+            const near = Math.max(0, Math.min(1, ((t % 60000) - 15000) / 30000));
+            const lam = (12.3 + near * near * 70) * 0.5;
+            let n = 0, L = Math.exp(-lam), q = 1; do { n++; q *= Math.random(); } while (q > L); n--;
+            pts.push({ t, sec: 0.5, cps: n / 0.5, usv: (n / 0.5) * 0.0089 });
+          }
+          return ok({ live: rc.state === "conectado", now: t1, pts, raw: true, cps: 12.3, usv: 0.109, refCps: 12.1, refUsv: 0.108, ble: true });
+        }
         case "GetChart": return ok(chart);
         case "GetEvents": return ok(events.filter((e) => !fpMock.some((f) => f.ids.includes(e.id))));
         case "GetFalsePositives": return ok(fpMock.map((f) => f.v));
