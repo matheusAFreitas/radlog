@@ -1,5 +1,19 @@
 # Versões
 
+## 3.2.1
+- Celular: o botão e o gesto de voltar do Android fechavam o app em vez de
+  voltar. No Android 16 em diante o sistema não avisa mais o app do jeito
+  antigo, e o voltar ia direto para fora. Agora o voltar fecha a janela
+  aberta, volta da tela de dentro (Espectro, Detalhes do alerta…) e das
+  outras abas para o Agora, e só sai do app a partir do Agora.
+
+**English**
+- Phone: Android's back button and back gesture closed the app instead of
+  going back. From Android 16 on, the system no longer tells the app the old
+  way, so back went straight out. Now back closes an open sheet, leaves an
+  inner screen (Spectrum, Alert details…) and goes from the other tabs to
+  Now, and only exits the app from Now.
+
 ## 3.2.0
 - Celular repaginado (as telas do app no Android falam a mesma língua do PC):
   - Agora: o trifólio do PC, com a forma do nível no meio, e o número grande
