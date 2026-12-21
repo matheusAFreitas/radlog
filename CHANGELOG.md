@@ -1,5 +1,37 @@
 # Versões
 
+## 3.4.0
+- Celular: Trilha com GPS, na aba RC102. O caminho por onde você passou
+  aparece num mapa com as ruas do OpenStreetMap (sem internet, só o desenho),
+  pintado pela taxa do RC102 em cada ponto: verde é a média da própria
+  trilha e vermelho o ponto mais quente, com o pico marcado no mapa.
+  - Começa sozinha no "Saí de casa" e para no "Voltei" (dá para desligar em
+    Ajustes › Trilha), ou pelo botão Começar trilha. Grava com a tela
+    apagada. Marcar ponto põe um número no lugar.
+  - Tempo, distância, pico e dose na trilha; a lista das trilhas salvas.
+  - Cortar: os primeiros e os últimos 10 min ficam de fora de tudo que sai
+    do celular (o número muda em Ajustes), e as bolinhas cortam mais.
+  - Exportar GPX, só com o trecho que ficou, com a taxa em cada ponto.
+  - A trilha fica só no celular: não vai para a nuvem, para o backup, para
+    o PC nem para o PDF. A permissão de localização é pedida só na primeira
+    trilha, e só "com o app em uso".
+
+**English**
+- Phone: GPS Track, in the RC102 tab. The path you walked shows on a map
+  with OpenStreetMap streets (offline, just the drawing), colored by the
+  RC102 rate at each point: green is the track's own average and red its
+  hottest point, with the peak marked on the map.
+  - Starts by itself on "I left home" and stops at "I'm back" (can be turned
+    off in Settings › Track), or with the Start track button. Records with
+    the screen off. Mark point puts a number on the spot.
+  - Time, distance, peak and dose on the track; the list of saved tracks.
+  - Cut: the first and last 10 min are left out of anything that leaves the
+    phone (the number changes in Settings), and the dots cut more.
+  - Export GPX, with only the remaining part and the rate at each point.
+  - The track stays on the phone only: it does not go to the cloud, the
+    backup, the PC or the PDF. The location permission is asked only on the
+    first track, and only "while the app is in use".
+
 ## 3.3.0
 - Celular: Buscar fonte, na aba RC102. A contagem do RC102 ao vivo em CPS,
   com número grande, atualizando 2 vezes por segundo (as amostras de 0,5 s do

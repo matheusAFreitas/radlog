@@ -75,12 +75,7 @@ class RadLogService : Service(), Engine.Listener {
         super.onCreate()
         instance = this
         nm = getSystemService(NotificationManager::class.java)
-        val n = reading(null)
-        if (Build.VERSION.SDK_INT >= 34) {
-            startForeground(N_READING, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE)
-        } else {
-            startForeground(N_READING, n)
-        }
+        foreground(false, reading(null))
         try {
             Engine.start(this)
         } catch (e: Exception) {
@@ -95,6 +90,47 @@ class RadLogService : Service(), Engine.Listener {
             acquire()
         }
         if (Engine.lastRc.isNotEmpty()) onEvent("radiacode", Engine.lastRc)
+        // trilha que estava gravando quando o app fechou: o GPS volta
+        Thread {
+            val rec = try { JSONObject(Engine.call("GetTrackNow", "[]")).optJSONObject("r")?.optBoolean("rec") == true } catch (_: Exception) { false }
+            if (rec) main.post { gps(true) }
+        }.start()
+    }
+
+    /**
+     * Primeiro plano: "aparelho conectado" sempre; "localização" junto só
+     * enquanto a trilha grava (3.4.0), para o GPS seguir com a tela apagada.
+     */
+    private fun foreground(location: Boolean, n: Notification) {
+        try {
+            when {
+                Build.VERSION.SDK_INT >= 34 -> startForeground(N_READING, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE or
+                    (if (location) ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION else 0))
+                Build.VERSION.SDK_INT >= 29 && location -> startForeground(N_READING, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE or ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION)
+                else -> startForeground(N_READING, n)
+            }
+        } catch (e: Exception) {
+            // ligar a localização com o app fora da tela não é permitido: segue sem ela
+            Log.w(TAG, "primeiro plano (localização=$location): $e")
+            if (location) foreground(false, n)
+        }
+    }
+
+    private var gpsOn = false
+
+    /** Liga/desliga o GPS da trilha. */
+    private fun gps(on: Boolean) {
+        if (on == gpsOn) return
+        if (on) {
+            if (!Gps.allowed(this)) { Log.w(TAG, "trilha sem permissão de localização"); return }
+            foreground(true, reading(null))
+            gpsOn = Gps.start(this)
+        } else {
+            Gps.stop()
+            gpsOn = false
+            foreground(false, reading(null))
+        }
+        Engine.lastRc.takeIf { it.isNotEmpty() }?.let { onEvent("radiacode", it) } // a leitura volta à notificação
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -113,6 +149,7 @@ class RadLogService : Service(), Engine.Listener {
 
     override fun onDestroy() {
         Engine.removeListener(this)
+        Gps.stop()
         AlarmSound.stop()
         wake?.let { if (it.isHeld) it.release() }
         try { app.radlog.go.mobile.Mobile.flush() } catch (_: Exception) {}
@@ -133,6 +170,11 @@ class RadLogService : Service(), Engine.Listener {
     // ---------- eventos do motor ----------
 
     override fun onEvent(name: String, data: String) {
+        if (name == "track") {
+            val rec = try { JSONObject(data).optBoolean("rec") } catch (_: Exception) { return }
+            main.post { gps(rec) }
+            return
+        }
         if (name != "radiacode") return
         val st = try { JSONObject(data) } catch (_: Exception) { return }
         main.post { onRc(st) }

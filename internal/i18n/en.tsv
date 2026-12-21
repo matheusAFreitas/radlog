@@ -6884,3 +6884,15 @@ não consegui gravar os falsos positivos ({0})	couldn't save the false positives
 alerta marcado como falso positivo: {0} ({1} alerta(s), {2} minuto(s) refeito(s))	alert marked as a false positive: {0} ({1} alert(s), {2} minute(s) redone)
 falso positivo não encontrado	false positive not found
 falso positivo desfeito: {0}	false positive undone: {0}
+Trilha começou	Track started
+Trilha começou (saí de casa)	Track started (left home)
+Trilha parada sem nenhum ponto do GPS (não foi guardada)	Track stopped without any GPS point (not saved)
+Trilha parada: {0} pontos, {1} km	Track stopped: {0} points, {1} km
+ainda sem posição do GPS	no GPS position yet
+escolhas da trilha	track choices
+formato desconhecido	unknown format
+nenhuma trilha gravando	no track recording
+o fim do trecho tem que vir depois do começo	the end of the part has to come after the start
+o trecho que sai do celular ficou vazio: diminua o corte	the part that leaves the phone is empty: reduce the cut
+pare a trilha antes de apagar	stop the track before deleting
+trilha não encontrada	track not found

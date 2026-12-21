@@ -416,6 +416,7 @@ type App struct {
 	histDownload   func() (ImportResult, error) // testes: no lugar do downloadHistory
 	emitHook       func(name string, data any)  // testes: os eventos para a tela
 	mobile         bool                         // app de Android (mobile.go)
+	trk            trackState                   // trilha com GPS (track.go, só no celular)
 	// celular: a rede de agora é paga (dados móveis), e a nuvem deixou de
 	// sincronizar por isso (sincroniza quando o Wi-Fi voltar)
 	netMetered   atomic.Bool

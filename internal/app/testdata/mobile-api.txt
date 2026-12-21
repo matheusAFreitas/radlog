@@ -1,3 +1,4 @@
+func AddTrackPoint(float64, float64, float64, int64) (error)
 func AnalyzeSpectrum(app.MeasureSpectrum) ([]app.SpecPeak)
 func CancelMeasure() (app.MeasureState)
 func CheckCloudCode(string) (string, error)
@@ -7,6 +8,8 @@ func CloudLogin() (app.CloudInfo, error)
 func CloudLoginWait() (*app.CloudLoginDone, error)
 func CloudOpen(string) (app.CloudInfo, error)
 func CloudSyncNow() (app.CloudInfo, error)
+func DeleteTrack(int64) (error)
+func ExportTrack(int64, string) (app.TrackFile, error)
 func GetAlertDetail(int64) (app.AlertDetail, error)
 func GetChart(string) (app.Chart, error)
 func GetCloud() (app.CloudInfo)
@@ -21,9 +24,14 @@ func GetRcSettings() (app.RcSettings, error)
 func GetRcSpectrogram(int64, int64, int, float64) (app.RcSpectrogram, error)
 func GetRcSpectrum(bool) (app.RcSpectrum, error)
 func GetSettings() (app.Settings)
+func GetTrack(int64, int64) (app.TrackView, error)
+func GetTrackNow() (app.TrackSum)
+func GetTrackPrefs() (app.TrackPrefs)
+func GetTracks() ([]app.TrackSum)
 func GetWhereabouts() (app.Whereabouts)
 func LeaveHome(bool, bool) (app.Whereabouts, error)
 func MarkFalsePositive(int64) (app.FalsePos, error)
+func MarkTrackPoint() (int, error)
 func ReconnectRadiacode() (app.RcState)
 func ResetRcSpectrum() (error)
 func SavePeriod(app.Period) (app.Period, error)
@@ -31,10 +39,14 @@ func SaveSettings(app.Settings) (app.Settings)
 func ScanRadiacodeBLE() ([]radiacode.BLEDevice, error)
 func SetRadiacode(bool, string) (app.RcState)
 func SetRcSettings(radiacode.Settings) (app.RcSettings, error)
+func SetTrackCut(int64, int64, int64) (app.TrackSum, error)
+func SetTrackPrefs(app.TrackPrefs) (app.TrackPrefs, error)
 func SetWhere(string, string, string) (app.Whereabouts, error)
 func StartMeasure(app.MeasureOpts) (app.MeasureState, error)
 func StartMeasurePhase(string, int, string) (app.MeasureState, error)
+func StartTrack() (app.TrackSum, error)
 func StopMeasure() (app.MeasureState)
+func StopTrack() (app.TrackSum, error)
 func UndoRcSettings() (app.RcSettings, error)
 func UnmarkFalsePositive(string) (error)
 type app.AlertDetail {event app.Event; from int64; to int64; end int64; seconds []app.AlertPoint; minutes []app.AlertPoint; limit float64; attention float64; alarm float64; danger float64; detailed bool; device string; episode *app.AlertEp; unit string; limitCPM float64}
@@ -81,6 +93,12 @@ type app.SafeDist {ok bool; cm float64; below bool; approx bool; why string}
 type app.Settings {port string; portUsb string; autoConnect bool; alarmEnabled bool; alarmCPM int; alarmUSv float64; alarmSound string; alarmRaise bool; attentionEnabled bool; rainEnabled bool; rainLat float64; rainLon float64; rainPlace string; rainHidePlace bool; levels levels.Levels; awayAskMin int; trayOnClose bool; trayPlain bool; trayDevice string; uiScale float64; uiDensity string; rateUnit string; countUnit string; dateFormat string; pulseOff bool; pulseStrip bool; pulseLogo string; bgMoved int64; startWithWindows bool; noUpdateCheck bool; skipVersion string; keepOldVersions bool; lang string; rcOff bool; rcBLE string; noMeasureReport bool; cloudCell string; noAutoHistory bool; reportDir string; reportMode string; reportNotes bool; reportNoCfg bool; usageOn bool; radonPort string; radonPlace string; radonRooms []app.RadonRoom; radonBackAck int64}
 type app.ShieldCut {material string; beforeUSv float64; beforeErr float64; afterUSv float64; afterErr float64; cut float64; cutErr float64; seen bool; title string; text string; beforeSecs int; afterSecs int}
 type app.SpecPeak {group string; nuclide string; kev float64; net float64; sigma float64; center float64; cont float64; half float64; side float64; level string}
+type app.TrackFile {name string; mime string; data string}
+type app.TrackMark {n int; t int64; lat float64; lon float64}
+type app.TrackPrefs {auto bool; cutMin int}
+type app.TrackPt {t int64; lat float64; lon float64; acc float64; usv float64; cps float64}
+type app.TrackSum {id int64; start int64; end int64; rec bool; auto bool; n int; dist float64; peak float64; peakAt int64; avg float64; dose float64; cutFrom int64; cutTo int64; cutSet bool; marks int}
+type app.TrackView {sum app.TrackSum; pts []app.TrackPt; marks []app.TrackMark}
 type app.Whereabouts {gmc string; radiacode string; normal bool; personal string; home string; since int64; notHome bool; open *app.Period; live map[string]app.DevLive}
 type app.alertBreak {from int64; to int64; reason string}
 type app.fpMinute {file string; key string; orig []string; fix string; bad int}

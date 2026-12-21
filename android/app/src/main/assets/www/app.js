@@ -21,7 +21,7 @@ window.__rl = {
     if (res && res.e) w.reject(new Error(res.e)); else w.resolve(res ? res.r : null);
   },
   event(name, data) { (evHandlers[name] || []).forEach((f) => { try { f(data); } catch (e) { console.error(e); } }); },
-  back() { if (!$("sheet").hidden) closeSheet(); else if (state.rcView === "espectro") spClose(); else if (state.rcView === "medir") mdClose(); else if (state.rcView === "busca") bsClose(); else if (state.rcView) { state.rcView = ""; render(); } else if (state.alertView) adClose(); else if (state.tab !== "agora") go("agora"); else nat("exit"); },
+  back() { if (!$("sheet").hidden) closeSheet(); else if (state.rcView === "espectro") spClose(); else if (state.rcView === "medir") mdClose(); else if (state.rcView === "busca") bsClose(); else if (state.rcView === "trilhaDet") tkDetClose(); else if (state.rcView === "trilha") tkClose(); else if (state.rcView) { state.rcView = ""; render(); } else if (state.alertView) adClose(); else if (state.tab !== "agora") go("agora"); else nat("exit"); },
 };
 const on = (name, f) => (evHandlers[name] = evHandlers[name] || []).push(f);
 function call(method, ...args) {
@@ -140,7 +140,7 @@ function renderBand() {
 }
 
 function go(tab) {
-  if (state.rcView && tab !== "rc102") { clearInterval(sp.timer); sp.timer = 0; if (state.rcView === "busca") bsStop(); state.rcView = ""; }
+  if (state.rcView && tab !== "rc102") { clearInterval(sp.timer); sp.timer = 0; if (state.rcView === "busca") bsStop(); if (state.rcView === "trilha" || state.rcView === "trilhaDet") tkStop(); state.rcView = ""; }
   if (state.alertView && tab !== "alertas") { clearInterval(ad.timer); ad.timer = 0; state.alertView = ""; }
   if (tab === "alertas" && state.tab === "alertas" && state.alertView) { adClose(); return; }
   state.tab = tab;
@@ -169,7 +169,7 @@ function render() {
   if (!state.paired) m.innerHTML = firstRun();
   else if (state.tab === "alertas") m.innerHTML = state.alertView && ad.ev ? alertaDet() : alertas();
   else if (state.tab === "ajustes") m.innerHTML = ajustes();
-  else if (state.tab === "rc102") m.innerHTML = state.rcView === "espectro" ? espectro() : state.rcView === "medir" ? medir() : state.rcView === "sgram" ? sgram() : state.rcView === "busca" ? busca() : rc102();
+  else if (state.tab === "rc102") m.innerHTML = state.rcView === "espectro" ? espectro() : state.rcView === "medir" ? medir() : state.rcView === "sgram" ? sgram() : state.rcView === "busca" ? busca() : state.rcView === "trilha" ? trilha() : state.rcView === "trilhaDet" && tk.det ? trilhaDet() : rc102();
   else m.innerHTML = agora();
   bind();
 }
@@ -338,6 +338,7 @@ async function loadRcUnit() {
 // linha curta; bateria, temperatura e firmware numa linha, com Reconectar e
 // Soltar juntos embaixo
 const RC_TILES = () => [
+  ["rTrilha", T("Trilha"), T("caminho no mapa"), '<circle cx="6" cy="18" r="2"/><circle cx="18" cy="6" r="2"/><path d="M8 18h6a3 3 0 0 0 0-6h-4a3 3 0 0 1 0-6h6"/>'],
   ["rBusca", T("Buscar fonte"), T("leitura rápida e som"), '<circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/>'],
   ["rSpec", T("Espectro"), T("picos e isótopos"), '<path d="M3 20h18M4 18c2 0 2-10 4-10s2 6 4 6 2-11 4-11 2 15 4 15"/>'],
   ["rSgram", T("Espectrograma"), T("ao longo do tempo"), '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M3 14h18M9 4v16"/>'],
@@ -370,6 +371,354 @@ function rc102() {
       : `<button class="btn sm" id="rRecon">${esc(T("Reconectar"))}</button><button class="btn sm" id="rRelease">${esc(T("Soltar o RC102"))}</button>`)
     + `</div></div>`;
   return h;
+}
+
+// ---------------- Trilha com GPS (3.4.0) ----------------
+// O motor grava a trilha (track.go) com os pontos do GPS que o serviço do
+// Android manda e a taxa do RC102 de cada instante. Aqui: a trilha que está
+// gravando, num mapa com as ruas do OpenStreetMap (sem internet, só o
+// desenho), a lista das salvas e, em cada uma, o corte (o que pode sair do
+// celular) e o exportar GPX. A cor compara com a própria trilha: verde é a
+// média, vermelho o ponto mais quente.
+const tk = { list: [], cur: null, det: null, detId: 0, timer: 0, busy: false, prefs: null, mp: null, drag: null, evAt: 0 };
+
+async function tkLoadList() {
+  try { tk.list = (await call("GetTracks")) || []; } catch (e) { tk.list = []; }
+  try { tk.prefs = await call("GetTrackPrefs"); } catch (e) { /* */ }
+}
+async function tkOpen() {
+  state.rcView = "trilha";
+  tk.cur = null; tk.mp = null;
+  await tkLoadList();
+  if (tk.list[0] && tk.list[0].rec) await tkPollCur(true);
+  render(); $("main").scrollTop = 0;
+  clearInterval(tk.timer);
+  tk.timer = setInterval(() => tkPollCur(false), 3000);
+}
+function tkStop() { clearInterval(tk.timer); tk.timer = 0; tk.drag = null; }
+function tkClose() { tkStop(); state.rcView = ""; render(); }
+
+// a trilha que está gravando: só os pontos novos a cada vez
+async function tkPollCur(first) {
+  if (state.rcView !== "trilha" || tk.busy) return;
+  tk.busy = true;
+  let v = null;
+  const since = !first && tk.cur && tk.cur.pts.length ? tk.cur.pts[tk.cur.pts.length - 1].t : 0;
+  try { v = await call("GetTrack", 0, since); } catch (e) { v = null; }
+  tk.busy = false;
+  if (state.rcView !== "trilha") return;
+  const was = !!tk.cur;
+  if (!v) { if (was) { tk.cur = null; await tkLoadList(); tkRedraw(); } return; }
+  if (!tk.cur || tk.cur.sum.id !== v.sum.id || first) tk.cur = v;
+  else { tk.cur.sum = v.sum; tk.cur.marks = v.marks; tk.cur.pts.push(...v.pts); }
+  if (!was && !first) tkRedraw(); else tkUpdateLive();
+}
+// "track" do motor: começou/parou (Saí de casa, Voltei, outro botão)
+on("track", (ev) => {
+  if (state.rcView === "trilha") {
+    const rec = !!(ev && ev.rec);
+    if (rec !== !!tk.cur) { tk.cur = null; tk.mp = null; tkLoadList().then(() => (rec ? tkPollCur(true).then(tkRedraw) : tkRedraw())); }
+  }
+});
+function tkRedraw() { if (state.tab === "rc102" && (state.rcView === "trilha" || state.rcView === "trilhaDet") && $("sheet").hidden) { const y = $("main").scrollTop; render(); $("main").scrollTop = y; } }
+
+// ---------- números ----------
+const tkKm = (m) => (m >= 1000 ? `${fmt(m / 1000, 1)} km` : `${fmt(m, 0)} m`);
+function tkDur(ms) {
+  const m = Math.max(0, Math.round(ms / 60000));
+  return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${pad(m % 60)}`;
+}
+const tkEnd = (s) => s.end || Date.now();
+function tkDay(ms) {
+  if (sameDay(ms, Date.now())) return T("Hoje");
+  if (sameDay(ms, Date.now() - 864e5)) return T("Ontem");
+  return ddmm(ms);
+}
+
+// ---------- cor: verde na média da trilha, vermelho no ponto mais quente ----------
+const TK_STOPS = [[0, [110, 231, 160]], [0.4, [245, 184, 74]], [0.7, [242, 140, 56]], [1, [240, 101, 106]]];
+function tkColor(v, avg, peak) {
+  if (!(v > 0)) return "#5D666E";
+  const t = peak > avg * 1.02 ? Math.max(0, Math.min(1, (v - avg) / (peak - avg))) : 0;
+  let i = 0;
+  while (i < TK_STOPS.length - 2 && t > TK_STOPS[i + 1][0]) i++;
+  const [t0, c0] = TK_STOPS[i], [t1, c1] = TK_STOPS[i + 1], f = (t - t0) / (t1 - t0);
+  return `rgb(${c0.map((c, k) => Math.round(c + (c1[k] - c) * f)).join(",")})`;
+}
+const tkLegend = (s) => `<div class="tklg"><div class="bar"></div><div class="mlab"><span>${esc(T("média {0}", usv(s.avg || 0)))}</span><span>${esc(T("mais quente {0}", usv(s.peak || 0)))}</span></div></div>`;
+
+// ---------- mapa (tiles do OpenStreetMap + desenho da trilha por cima) ----------
+const TILE = 256;
+const mX = (lon, z) => ((lon + 180) / 360) * TILE * 2 ** z;
+const mY = (lat, z) => { const s = Math.sin((lat * Math.PI) / 180); return (0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI)) * TILE * 2 ** z; };
+function mapNew() { return { z: 15, cx: 0, cy: 0, fit: false, follow: true }; }
+function mapFit(m, pts, w, h) {
+  if (!pts.length) return false;
+  let a = 90, b = -90, c = 180, d = -180;
+  for (const p of pts) { a = Math.min(a, p.lat); b = Math.max(b, p.lat); c = Math.min(c, p.lon); d = Math.max(d, p.lon); }
+  let z = 18;
+  while (z > 3 && (mX(d, z) - mX(c, z) > w - 56 || mY(a, z) - mY(b, z) > h - 56)) z--;
+  m.z = z; m.cx = (mX(c, z) + mX(d, z)) / 2; m.cy = (mY(a, z) + mY(b, z)) / 2; m.fit = true;
+  return true;
+}
+function mapCenterOn(m, p) { m.cx = mX(p.lon, m.z); m.cy = mY(p.lat, m.z); }
+function mapZoom(m, dz) {
+  const z = Math.max(3, Math.min(19, m.z + dz));
+  const k = 2 ** (z - m.z);
+  m.cx *= k; m.cy *= k; m.z = z;
+}
+// opts: { pts, marks, sum, cut: [from, to] (cinza fora), live: true (posição de agora) }
+function mapDraw(el, m, o) {
+  if (!el) return;
+  const w = el.clientWidth || 344, h = el.clientHeight || 300;
+  if (!m.fit) mapFit(m, o.pts, w, h);
+  // ao vivo: segue a posição só quando ela chega perto da borda (a trilha inteira continua à vista)
+  if (o.live && m.follow && o.pts.length) {
+    const q = o.pts[o.pts.length - 1], dx = mX(q.lon, m.z) - m.cx, dy = mY(q.lat, m.z) - m.cy;
+    if (Math.abs(dx) > w * 0.38 || Math.abs(dy) > h * 0.38) mapCenterOn(m, q);
+  }
+  const x0 = m.cx - w / 2, y0 = m.cy - h / 2, n = 2 ** m.z;
+  // tiles: só troca os que mudaram (não pisca a cada ponto novo)
+  const lay = el.querySelector(".tiles"), have = {};
+  lay.querySelectorAll("img").forEach((im) => (have[im.dataset.k] = im));
+  const want = {};
+  for (let tx = Math.floor(x0 / TILE); tx <= Math.floor((x0 + w) / TILE); tx++) {
+    for (let ty = Math.floor(y0 / TILE); ty <= Math.floor((y0 + h) / TILE); ty++) {
+      if (ty < 0 || ty >= n) continue;
+      const k = `${m.z}/${((tx % n) + n) % n}/${ty}`;
+      want[k] = true;
+      let im = have[k];
+      if (!im) {
+        im = document.createElement("img");
+        im.dataset.k = k; im.alt = ""; im.draggable = false;
+        im.onerror = () => { im.style.visibility = "hidden"; };
+        im.src = `https://tile.openstreetmap.org/${k}.png`;
+        lay.appendChild(im);
+      }
+      im.style.left = `${(tx * TILE - x0).toFixed(1)}px`; im.style.top = `${(ty * TILE - y0).toFixed(1)}px`;
+    }
+  }
+  for (const k in have) if (!want[k]) have[k].remove();
+  // trilha
+  const P = (p) => [mX(p.lon, m.z) - x0, mY(p.lat, m.z) - y0];
+  const s = o.sum || {}, pts = o.pts;
+  let g = "";
+  for (let i = 1; i < pts.length; i++) {
+    const a = pts[i - 1], b = pts[i];
+    if (b.t - a.t > 5 * 60e3) continue; // lacuna grande (sem GPS): não liga
+    const [x1, y1] = P(a), [x2, y2] = P(b);
+    const out = o.cut && (a.t < o.cut[0] || b.t > o.cut[1]);
+    const v = Math.max(a.usv || 0, b.usv || 0);
+    g += out ? `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="#8C969E" stroke-width="4" stroke-dasharray="5 6" stroke-linecap="round"/>`
+      : `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="${tkColor(v, s.avg, s.peak)}" stroke-width="6" stroke-linecap="round"/>`;
+  }
+  if (pts.length) {
+    const [sx, sy] = P(pts[0]);
+    g += `<circle cx="${sx.toFixed(1)}" cy="${sy.toFixed(1)}" r="6" fill="#0B0E10" stroke="#E7ECEF" stroke-width="2"/>`;
+    if (o.cut) for (const t of o.cut) {
+      const p = pts.find((q) => q.t >= t) || pts[pts.length - 1], [cx, cy] = P(p);
+      g += `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="7" fill="#E7ECEF" stroke="#0B0E10" stroke-width="2"/>`;
+    }
+    for (const mk of o.marks || []) {
+      const [mx, my] = P(mk);
+      g += `<g transform="translate(${mx.toFixed(1)} ${my.toFixed(1)})"><circle r="8" fill="#12161A" stroke="#B79CFF" stroke-width="2"/><text y="4" fill="#B79CFF" font-size="10" font-weight="600" text-anchor="middle">${mk.n}</text></g>`;
+    }
+    if (s.peak > 0) {
+      const pk = pts.find((q) => q.t === s.peakAt);
+      if (pk && !(o.cut && (pk.t < o.cut[0] || pk.t > o.cut[1]))) {
+        const [px, py] = P(pk);
+        g += `<g transform="translate(${px.toFixed(1)} ${py.toFixed(1)})"><path d="M0 -4 l-6 -10 h12z" fill="#F0656A"/><rect x="-30" y="-34" width="60" height="20" rx="5" fill="#12161A" stroke="#F0656A"/><text y="-20" fill="#F0656A" font-size="11" font-weight="600" text-anchor="middle" style="font-family:var(--mono)">${esc(usv(pk.usv))}</text></g>`;
+      }
+    }
+    if (o.live) {
+      const [lx, ly] = P(pts[pts.length - 1]);
+      g += `<circle cx="${lx.toFixed(1)}" cy="${ly.toFixed(1)}" r="12" fill="rgba(124,199,255,.2)"/><circle cx="${lx.toFixed(1)}" cy="${ly.toFixed(1)}" r="6" fill="#7CC7FF" stroke="#0B0E10" stroke-width="2"/>`;
+    }
+  }
+  el.querySelector("svg.trk").innerHTML = g;
+  el.querySelector("svg.trk").setAttribute("viewBox", `0 0 ${w} ${h}`);
+}
+const mapHTML = (id, badge) => `<div class="map" id="${id}"><div class="tiles"></div><svg class="trk"></svg>`
+  + (badge || "")
+  + `<div class="mbtn"><button data-z="1" aria-label="+">+</button><button data-z="-1" aria-label="−">−</button><button data-z="0" aria-label="${esc(T("Centralizar"))}"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg></button></div>`
+  + `<span class="osm">© OpenStreetMap</span></div>`;
+// arrastar com um dedo; pinça com dois; botões + − e centralizar
+function mapBind(el, m, redraw) {
+  if (!el) return;
+  const ptr = new Map();
+  let base = 0;
+  el.addEventListener("pointerdown", (e) => {
+    if (e.target.closest(".mbtn")) return;
+    el.setPointerCapture(e.pointerId);
+    ptr.set(e.pointerId, [e.clientX, e.clientY]);
+    if (ptr.size === 2) { const [a, b] = [...ptr.values()]; base = Math.hypot(a[0] - b[0], a[1] - b[1]); }
+  });
+  el.addEventListener("pointermove", (e) => {
+    const old = ptr.get(e.pointerId); if (!old) return;
+    if (ptr.size === 1) {
+      m.cx -= e.clientX - old[0]; m.cy -= e.clientY - old[1]; m.follow = false;
+      ptr.set(e.pointerId, [e.clientX, e.clientY]); redraw();
+    } else {
+      ptr.set(e.pointerId, [e.clientX, e.clientY]);
+      const [a, b] = [...ptr.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]);
+      if (base > 0 && (d / base > 1.6 || d / base < 0.62)) { mapZoom(m, d > base ? 1 : -1); base = d; redraw(); }
+    }
+  });
+  const up = (e) => { ptr.delete(e.pointerId); if (ptr.size < 2) base = 0; };
+  el.addEventListener("pointerup", up); el.addEventListener("pointercancel", up);
+  el.querySelectorAll(".mbtn button").forEach((b) => (b.onclick = () => {
+    const dz = +b.dataset.z;
+    if (dz) mapZoom(m, dz); else { m.fit = false; m.follow = true; }
+    redraw();
+  }));
+}
+
+// ---------- a trilha que está gravando + a lista ----------
+function trilha() {
+  const p = state.perms || {}, cur = tk.cur, s = cur && cur.sum;
+  let h = `<div class="subhead"><button id="tkBack" aria-label="${esc(T("Voltar"))}">‹</button><b>${esc(T("Trilha"))}</b>${s ? `<span class="small rec"><i></i>${esc(T("gravando"))}</span>` : ""}</div>`;
+  if (p.location === false) {
+    h += `<div class="card"><span>${esc(T("A trilha precisa da sua localização enquanto o app está em uso."))}</span><span class="small">${esc(T("Ela fica só neste celular. Nada vai para a nuvem, para o PC ou para o PDF."))}</span><button class="btn pri" id="tkPerm">${esc(T("Permitir localização"))}</button></div>`;
+  }
+  if (s) {
+    const last = cur.pts.length ? cur.pts[cur.pts.length - 1] : null;
+    const badge = last ? `<span class="mapbadge" id="tkNow" style="color:${tkColor(last.usv, s.avg, s.peak)}">${last.usv > 0 ? esc(usv(last.usv)) + " µSv/h" : esc(T("sem leitura do RC102"))}</span>` : `<span class="mapbadge">${esc(T("Esperando o GPS…"))}</span>`;
+    h += mapHTML("tkMap", badge) + `<div id="tkLg">${tkLegend(s)}</div>`;
+    h += `<div class="three" id="tkStats">${tkStats(s)}</div>`;
+    h += `<div class="acts"><button class="btn sm" id="tkMark">${esc(T("Marcar ponto"))}</button><button class="btn sm stop" id="tkStopB">${esc(T("Parar"))}</button></div>`;
+    h += `<span class="small" id="tkFoot">${esc(tkFoot(s))}</span>`;
+  } else {
+    const auto = !tk.prefs || tk.prefs.auto;
+    h += `<div class="card"><span>${esc(T("Nenhuma trilha gravando."))}</span><span class="small">${esc(auto ? T("Ela começa sozinha quando você aperta \"Saí de casa\" e para no \"Voltei\".") : T("Começar sozinha no \"Saí de casa\" está desligado em Ajustes."))}</span><button class="btn pri" id="tkStart">${esc(T("Começar trilha"))}</button></div>`;
+  }
+  const saved = tk.list.filter((x) => !x.rec);
+  if (saved.length) {
+    h += `<div class="k" style="padding:6px 2px 0">${esc(T("Trilhas salvas"))}</div><div class="list">`;
+    for (const x of saved) {
+      h += `<button class="li" data-tk="${x.id}"><span class="t">${esc(tkDay(x.start))} · ${esc(hhmm(x.start))} · ${esc(tkDur(tkEnd(x) - x.start))} · ${esc(tkKm(x.dist))}</span><span class="mono small">${x.peak > 0 ? esc(T("pico {0}", usv(x.peak))) : ""}</span></button>`;
+    }
+    h += `</div>`;
+  }
+  return h;
+}
+function tkStats(s) {
+  return `<div><div class="k">${esc(T("Tempo"))}</div><div class="v">${esc(tkDur(tkEnd(s) - s.start))}</div><div class="d">${esc(T("desde {0}", hhmm(s.start)))}</div></div>`
+    + `<div><div class="k">${esc(T("Distância"))}</div><div class="v">${esc(tkKm(s.dist))}</div><div class="d">${esc(T("{0} pontos", s.n))}</div></div>`
+    + `<div><div class="k">${esc(T("Pico"))}</div><div class="v" style="color:${s.peak > 0 ? "#F0656A" : "inherit"}">${s.peak > 0 ? esc(usv(s.peak)) : "—"}</div><div class="d">${s.peak > 0 ? esc("µSv/h · " + hhmm(s.peakAt)) : ""}</div></div>`;
+}
+const tkFoot = (s) => [T("Dose na trilha {0} µSv", fmt(s.dose || 0, (s.dose || 0) < 1 ? 2 : 1)), s.auto ? T("começou sozinha no \"Saí de casa\"") : ""].filter(Boolean).join(" · ");
+function tkUpdateLive() {
+  if (state.rcView !== "trilha" || !tk.cur) return;
+  if (!$("tkMap")) { tkRedraw(); return; }
+  const s = tk.cur.sum;
+  const set1 = (id, html) => { const el = $(id); if (el && el.innerHTML !== html) el.innerHTML = html; };
+  set1("tkStats", tkStats(s)); set1("tkLg", tkLegend(s)); set1("tkFoot", esc(tkFoot(s)));
+  const last = tk.cur.pts[tk.cur.pts.length - 1], b = $("tkNow");
+  if (last && b) { b.textContent = last.usv > 0 ? `${usv(last.usv)} µSv/h` : T("sem leitura do RC102"); b.style.color = tkColor(last.usv, s.avg, s.peak); }
+  else if (last && !b) { tkRedraw(); return; }
+  mapDraw($("tkMap"), tk.mp, { pts: tk.cur.pts, marks: tk.cur.marks, sum: s, live: true });
+}
+async function tkAskLoc() {
+  try { state.perms = await nat("askLocation"); } catch (e) { /* */ }
+  if (state.perms && state.perms.location === false) {
+    toast(T("Sem a localização a trilha não grava."), T("Ajustes"), () => nat("openLocation"));
+    return false;
+  }
+  return true;
+}
+function bindTrilha() {
+  const q = (id, f) => { const el = $(id); if (el) el.onclick = f; };
+  q("tkBack", tkClose);
+  q("tkPerm", async () => { await tkAskLoc(); render(); });
+  q("tkStart", async () => {
+    if ((state.perms || {}).location === false && !(await tkAskLoc())) return;
+    try { await call("StartTrack"); } catch (e) { toast(errText(e)); return; }
+    tk.cur = null; tk.mp = null; await tkLoadList(); await tkPollCur(true); tkRedraw();
+  });
+  q("tkStopB", () => {
+    sheet(`<h3>${esc(T("Parar a trilha?"))}</h3><p class="small">${esc(T("Ela fica salva na lista. Para gravar de novo, comece outra."))}</p><div class="acts"><button class="btn sm" onclick="closeSheet()">${esc(T("Continuar"))}</button><button class="btn sm stop" id="tkStopOk">${esc(T("Parar"))}</button></div>`);
+    $("tkStopOk").onclick = async () => { closeSheet(); try { await call("StopTrack"); } catch (e) { toast(errText(e)); } tk.cur = null; tk.mp = null; await tkLoadList(); tkRedraw(); };
+  });
+  q("tkMark", async () => { try { const n = await call("MarkTrackPoint"); toast(T("Ponto {0} marcado", n)); tkPollCur(false); } catch (e) { toast(errText(e)); } });
+  document.querySelectorAll("[data-tk]").forEach((b) => (b.onclick = () => tkDetOpen(+b.dataset.tk)));
+  if ($("tkMap") && tk.cur) {
+    tk.mp = tk.mp || mapNew();
+    const redraw = () => mapDraw($("tkMap"), tk.mp, { pts: tk.cur.pts, marks: tk.cur.marks, sum: tk.cur.sum, live: true });
+    mapBind($("tkMap"), tk.mp, redraw);
+    redraw();
+  }
+}
+
+// ---------- uma trilha salva: cortar e exportar ----------
+async function tkDetOpen(id) {
+  let v = null;
+  try { v = await call("GetTrack", id, 0); } catch (e) { toast(errText(e)); return; }
+  tkStop();
+  tk.det = v; tk.detId = id; tk.mp = null;
+  state.rcView = "trilhaDet";
+  render(); $("main").scrollTop = 0;
+}
+function tkDetClose() { tk.det = null; tkOpen(); }
+function trilhaDet() {
+  const v = tk.det, s = v.sum, span = Math.max(1, tkEnd(s) - s.start), cutMin = (tk.prefs || {}).cutMin ?? 10;
+  const pc = (t) => (((t - s.start) / span) * 100).toFixed(2);
+  let h = `<div class="subhead"><button id="tkdBack" aria-label="${esc(T("Voltar"))}">‹</button><b>${esc(tkDay(s.start))} · ${esc(tkDur(span))}</b><span class="small">${esc(tkKm(s.dist))}</span></div>`;
+  h += mapHTML("tkdMap", `<span class="mapbadge" style="color:#A3ADB4">${esc(T("cinza = não sai do celular"))}</span>`) + tkLegend(s);
+  h += `<div class="card" style="gap:10px"><div class="chhead"><span class="k">${esc(T("Trecho que sai do celular"))}</span><span class="small mono" id="tkdRange">${esc(hhmm(s.cutFrom))} → ${esc(hhmm(s.cutTo))}</span></div>`
+    + `<div class="rng" id="tkdRng"><div class="rl"></div><div class="rf" style="left:${pc(s.cutFrom)}%;right:${(100 - pc(s.cutTo)).toFixed(2)}%"></div><button class="rh" data-h="0" style="left:${pc(s.cutFrom)}%" aria-label="${esc(T("Começo"))}"></button><button class="rh" data-h="1" style="left:${pc(s.cutTo)}%" aria-label="${esc(T("Fim"))}"></button></div>`
+    + `<div class="mlab"><span>${esc(hhmm(s.start))}${s.auto ? " " + esc(T("saí de casa")) : ""}</span><span>${esc(hhmm(tkEnd(s)))} ${esc(T("fim"))}</span></div>`
+    + `<span class="small">${esc(s.cutSet ? T("Corte escolhido por você.") : T("Corte automático: {0} min no começo e no fim.", cutMin))} ${esc(T("Arraste as bolinhas pra cortar mais."))}${s.cutSet ? ` <button class="lnk" id="tkdAuto">${esc(T("Voltar ao automático"))}</button>` : ""}</span></div>`;
+  h += `<div class="three"><div><div class="k">${esc(T("Pico"))}</div><div class="v" style="color:${s.peak > 0 ? "#F0656A" : "inherit"}">${s.peak > 0 ? esc(usv(s.peak)) : "—"}</div><div class="d">${s.peak > 0 ? esc("µSv/h · " + hhmm(s.peakAt)) : ""}</div></div>`
+    + `<div><div class="k">${esc(T("Média"))}</div><div class="v">${s.avg > 0 ? esc(usv(s.avg)) : "—"}</div><div class="d">µSv/h</div></div>`
+    + `<div><div class="k">${esc(T("Dose"))}</div><div class="v">${esc(fmt(s.dose || 0, (s.dose || 0) < 1 ? 2 : 1))}</div><div class="d">µSv</div></div></div>`;
+  h += `<button class="btn" id="tkdGpx">${esc(T("Exportar GPX"))}</button>`;
+  h += `<span class="small">${esc(T("O arquivo leva só o trecho verde. A trilha em si fica só neste celular."))}</span>`;
+  h += `<button class="btn ghost danger" id="tkdDel">${esc(T("Apagar trilha"))}</button>`;
+  return h;
+}
+function bindTrilhaDet() {
+  const q = (id, f) => { const el = $(id); if (el) el.onclick = f; };
+  const v = tk.det; if (!v) return;
+  const s = v.sum;
+  q("tkdBack", tkDetClose);
+  q("tkdAuto", async () => { try { tk.det.sum = await call("SetTrackCut", s.id, 0, 0); } catch (e) { toast(errText(e)); } tkRedraw(); });
+  q("tkdGpx", async () => {
+    try { const f = await call("ExportTrack", s.id, "gpx"); await nat("share", JSON.stringify(f)); } catch (e) { toast(errText(e)); }
+  });
+  q("tkdDel", () => {
+    sheet(`<h3>${esc(T("Apagar esta trilha?"))}</h3><p class="small">${esc(T("Não dá para desfazer."))}</p><div class="acts"><button class="btn sm" onclick="closeSheet()">${esc(T("Cancelar"))}</button><button class="btn sm stop" id="tkdDelOk">${esc(T("Apagar"))}</button></div>`);
+    $("tkdDelOk").onclick = async () => { closeSheet(); try { await call("DeleteTrack", s.id); tkDetClose(); } catch (e) { toast(errText(e)); } };
+  });
+  tk.mp = tk.mp || mapNew();
+  let cut = [s.cutFrom, s.cutTo];
+  const redraw = () => mapDraw($("tkdMap"), tk.mp, { pts: v.pts, marks: v.marks, sum: s, cut });
+  mapBind($("tkdMap"), tk.mp, redraw);
+  redraw();
+  // as bolinhas do corte
+  const rng = $("tkdRng"), span = Math.max(1, tkEnd(s) - s.start);
+  rng.querySelectorAll(".rh").forEach((hd) => {
+    hd.addEventListener("pointerdown", (e) => { hd.setPointerCapture(e.pointerId); tk.drag = +hd.dataset.h; });
+    hd.addEventListener("pointermove", (e) => {
+      if (tk.drag !== +hd.dataset.h) return;
+      const r = rng.getBoundingClientRect(), f = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width));
+      const t = Math.round(s.start + f * span);
+      if (tk.drag === 0) cut[0] = Math.min(t, cut[1] - 60e3); else cut[1] = Math.max(t, cut[0] + 60e3);
+      const pc = (x) => ((x - s.start) / span) * 100;
+      rng.querySelector('[data-h="0"]').style.left = pc(cut[0]) + "%";
+      rng.querySelector('[data-h="1"]').style.left = pc(cut[1]) + "%";
+      rng.querySelector(".rf").style.left = pc(cut[0]) + "%";
+      rng.querySelector(".rf").style.right = 100 - pc(cut[1]) + "%";
+      $("tkdRange").textContent = `${hhmm(cut[0])} → ${hhmm(cut[1])}`;
+      redraw();
+    });
+    const end = async () => {
+      if (tk.drag == null) return;
+      tk.drag = null;
+      try { tk.det.sum = await call("SetTrackCut", s.id, cut[0], cut[1]); } catch (e) { toast(errText(e)); }
+      tkRedraw();
+    };
+    hd.addEventListener("pointerup", end); hd.addEventListener("pointercancel", end);
+  });
 }
 
 // ---------------- Buscar fonte (3.3.0) ----------------
@@ -1063,7 +1412,15 @@ function sinceSheet() {
 
 async function toggleAway() {
   try {
-    state.where = state.where && state.where.open ? await call("SetWhere", "casa", "comigo", "") : await call("LeaveHome", false, true);
+    const leaving = !(state.where && state.where.open);
+    if (leaving && (state.perms || {}).location === false && !state.locAsked) {
+      // 3.4.0: a trilha começa junto com o "Saí de casa"; a permissão é pedida uma vez
+      state.locAsked = true;
+      let tp = null;
+      try { tp = await call("GetTrackPrefs"); } catch (e) { /* */ }
+      if (!tp || tp.auto) { try { state.perms = await nat("askLocation"); } catch (e) { /* */ } }
+    }
+    state.where = leaving ? await call("LeaveHome", false, true) : await call("SetWhere", "casa", "comigo", "");
     loadPeriods();
   } catch (e) { toast(errText(e)); }
   render();
@@ -1400,6 +1757,7 @@ const SEC_ICO = {
   celular: '<rect x="4.5" y="1.5" width="7" height="13" rx="1.5"/>',
   fp: '<path d="M8 1.5 14.5 13H1.5Z"/><path d="M5.8 8.6 7.3 10l3-3"/>',
   sobre: '<circle cx="8" cy="8" r="6.5"/><path d="M8 7.2V11M8 5v.2"/>',
+  trilha: '<circle cx="4" cy="12" r="1.5"/><circle cx="12" cy="4" r="1.5"/><path d="M5.5 12h4a2 2 0 0 0 0-4h-3a2 2 0 0 1 0-4h4"/>',
 };
 const sec = (k, t) => `<div class="sec"><i><svg viewBox="0 0 16 16" fill="none" stroke="#E7ECEF" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">${SEC_ICO[k]}</svg></i>${esc(t)}</div>`;
 // uma linha de ajuste: com id, a linha toda é um botão; "right" vai à direita
@@ -1430,6 +1788,11 @@ function ajustes() {
   h += set(T("Sem restrição de bateria"), T("Sem isso, alguns celulares fecham o app de madrugada"), sw(p.battery), "sBattery");
   h += set(T("Alarme por cima da tela bloqueada"), "", sw(p.fullScreen !== false), "sFull");
   h += set(T("Idioma"), "", val(lang === "en" ? "English" : "Português"), "sLang");
+  h += `</div>`;
+  const tp = state.tkPrefs || { auto: true, cutMin: 10 };
+  h += sec("trilha", T("Trilha")) + `<div class="list">`;
+  h += set(T("Começar sozinha no \"Saí de casa\""), T("E para no \"Voltei\""), sw(tp.auto), "sTrkAuto");
+  h += set(T("Esconder do começo e do fim"), T("Pra não mostrar onde você mora no que sai do celular"), `<span class="step"><button data-cut="-5" aria-label="−">−</button><span class="mono">${esc(T("{0} min", tp.cutMin))}</span><button data-cut="5" aria-label="+">+</button></span>`);
   h += `</div>`;
   h += sec("fp", T("Falsos positivos")) + `<div class="list">`;
   const fps = state.fps || [];
@@ -1795,6 +2158,11 @@ function bind() {
   q("rSgram", sgOpen);
   if (state.rcView === "sgram") bindSgram();
   q("rBusca", bsOpen);
+  q("rTrilha", tkOpen);
+  if (state.rcView === "trilha") bindTrilha();
+  if (state.rcView === "trilhaDet") bindTrilhaDet();
+  q("sTrkAuto", async () => { const p = state.tkPrefs || { auto: true, cutMin: 10 }; try { state.tkPrefs = await call("SetTrackPrefs", { auto: !p.auto, cutMin: p.cutMin }); } catch (e) { toast(errText(e)); } render(); });
+  document.querySelectorAll("[data-cut]").forEach((b) => (b.onclick = async () => { const p = state.tkPrefs || { auto: true, cutMin: 10 }; try { state.tkPrefs = await call("SetTrackPrefs", { auto: p.auto, cutMin: Math.max(0, Math.min(60, p.cutMin + +b.dataset.cut)) }); } catch (e) { toast(errText(e)); } render(); }));
   if (state.rcView === "busca") bindBusca();
   q("rRecon", reconnectRc);
   q("sLog", copyLog);
@@ -1839,6 +2207,7 @@ async function loadSettings() {
   try { state.settings = await call("GetSettings"); } catch (e) { /* */ }
   try { state.cloud = await call("GetCloud"); } catch (e) { /* */ }
   await loadFps();
+  try { state.tkPrefs = await call("GetTrackPrefs"); } catch (e) { /* */ }
   await loadPerms();
 }
 async function refreshAll() {
@@ -1947,11 +2316,54 @@ const mock = (() => {
     energyA0: 5.43, energyA1: 2.351, energyA2: 0.000381, canUndo: true,
   };
   const fpMock = scene === "falso" ? [{ ids: [], v: { id: "radiacode|1797699219|perigo", on: true, device: "radiacode", level: "perigo", time: now - 4 * 3600e3, end: now - 4 * 3600e3 + 30e3, peak: 143.1, peakUSv: 143.1 } }] : [];
+  // trilha de exemplo: uma volta num quarteirão de praça pública (não é lugar de ninguém)
+  const tkMock = {
+    prefs: { auto: true, cutMin: 10 },
+    make(t0, n, auto) {
+      const pts = [], P = [[48.8556, 2.2986], [48.8583, 2.2945], [48.8610, 2.2985], [48.8583, 2.3027], [48.8560, 2.2995]];
+      for (let i = 0; i < n; i++) {
+        const f = (i / Math.max(1, n - 1)) * (P.length - 1), k = Math.min(P.length - 2, Math.floor(f)), u = f - k;
+        const hot = Math.exp(-(((i / n) - 0.62) ** 2) / 0.002);
+        pts.push({ t: t0 + i * 6000, lat: P[k][0] + (P[k + 1][0] - P[k][0]) * u, lon: P[k][1] + (P[k + 1][1] - P[k][1]) * u, acc: 5, usv: i % 40 === 17 ? 0 : 0.105 + 0.01 * Math.sin(i / 7) + 0.3 * hot, cps: 12 });
+      }
+      return { id: t0, start: t0, end: 0, auto, cutFrom: 0, cutTo: 0, pts, marks: n > 120 ? [{ n: 1, t: pts[110].t, lat: pts[110].lat, lon: pts[110].lon }] : [] };
+    },
+    sum(tr) {
+      const end = tr.end || Date.now(), cut = this.prefs.cutMin * 60e3;
+      let dist = 0, peak = 0, peakAt = 0, sum = 0, n = 0, dose = 0;
+      tr.pts.forEach((p, i) => {
+        if (i) { const q = tr.pts[i - 1], dy = (p.lat - q.lat) * 111e3, dx = (p.lon - q.lon) * 73e3; dist += Math.hypot(dx, dy); if (q.usv) dose += q.usv * (p.t - q.t) / 3.6e6; }
+        if (p.usv > 0) { sum += p.usv; n++; if (p.usv > peak) { peak = p.usv; peakAt = p.t; } }
+      });
+      return { id: tr.id, start: tr.start, end: tr.end, rec: !tr.end, auto: tr.auto, n: tr.pts.length, dist, peak, peakAt, avg: n ? sum / n : 0, dose,
+        cutFrom: tr.cutFrom || tr.start + cut, cutTo: tr.cutTo || end - cut, cutSet: !!(tr.cutFrom || tr.cutTo), marks: tr.marks.length };
+    },
+    list() { return [this.rec, ...this.saved].filter(Boolean).map((x) => this.sum(x)); },
+  };
+  tkMock.rec = scene === "trilha" ? tkMock.make(now - 420 * 6000, 420, true) : null;
+  tkMock.saved = [Object.assign(tkMock.make(now - 26 * 3600e3, 650, true), { end: now - 26 * 3600e3 + 650 * 6000 }), Object.assign(tkMock.make(now - 3 * 864e5, 250, false), { end: now - 3 * 864e5 + 250 * 6000 })];
   const ok = (v) => new Promise((res) => setTimeout(() => res(JSON.parse(JSON.stringify(v))), 30));
   return {
     call(m) {
       switch (m) {
         case "GetRadiacode": case "ReconnectRadiacode": return ok(rc);
+        // ?cena=trilha: uma trilha gravando (lugar público de exemplo) e duas salvas
+        case "GetTrackPrefs": return ok(tkMock.prefs);
+        case "SetTrackPrefs": tkMock.prefs = arguments[1][0]; return ok(tkMock.prefs);
+        case "GetTracks": return ok(tkMock.list());
+        case "GetTrackNow": return ok(tkMock.rec ? tkMock.sum(tkMock.rec) : {});
+        case "GetTrack": {
+          const [id, since] = arguments[1];
+          const tr = id === 0 || (tkMock.rec && id === tkMock.rec.id) ? tkMock.rec : tkMock.saved.find((x) => x.id === id);
+          if (!tr) return Promise.reject(new Error("nenhuma trilha gravando"));
+          return ok({ sum: tkMock.sum(tr), pts: tr.pts.filter((q) => q.t > (since || 0)), marks: tr.marks });
+        }
+        case "StartTrack": tkMock.rec = tkMock.make(Date.now(), 0, false); return ok(tkMock.sum(tkMock.rec));
+        case "StopTrack": { const r = tkMock.rec; tkMock.rec = null; if (r) { r.end = Date.now(); tkMock.saved.unshift(r); } return ok(r ? tkMock.sum(r) : {}); }
+        case "MarkTrackPoint": { const r = tkMock.rec, q = r.pts[r.pts.length - 1]; r.marks.push({ n: r.marks.length + 1, t: q.t, lat: q.lat, lon: q.lon }); return ok(r.marks.length); }
+        case "SetTrackCut": { const [id, f, t] = arguments[1]; const tr = tkMock.saved.find((x) => x.id === id); tr.cutFrom = f; tr.cutTo = t; return ok(tkMock.sum(tr)); }
+        case "DeleteTrack": tkMock.saved = tkMock.saved.filter((x) => x.id !== arguments[1][0]); return ok(null);
+        case "ExportTrack": return ok({ name: "RadLog-trilha.gpx", mime: "application/gpx+xml", data: "<gpx/>" });
         case "GetRcSearch": { // ?cena=fonte: chegando perto de uma fonte
           const t1 = Date.now(), since = Math.max(arguments[1][0] || 0, t1 - 40e3), pts = [];
           for (let t = Math.ceil((since + 1) / 500) * 500; t <= t1; t += 500) {
@@ -2033,7 +2445,7 @@ const mock = (() => {
     },
     native(n) {
       switch (n) {
-        case "perms": return ok(scene === "primeira" ? { bluetooth: true, btOn: true, notifications: false, battery: false } : { bluetooth: true, notifications: true, battery: true, btOn: true });
+        case "perms": return ok(scene === "primeira" ? { bluetooth: true, btOn: true, notifications: false, battery: false } : { bluetooth: true, notifications: true, battery: true, btOn: true, location: scene !== "sem-gps" });
         case "isPaired": return ok(scene !== "primeira" && scene !== "busca");
         case "alarm": return ok({ sev: lvl === "alarme" ? "alarme" : null, quiet: false });
         case "info": return ok({ app: "3.0.0-alpha.1", model: "Galaxy Z Flip6", android: "17" });
