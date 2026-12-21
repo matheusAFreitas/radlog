@@ -41,6 +41,15 @@ class MainActivity : Activity() {
         if (prefs().getBoolean("paired", false)) RadLogService.start(this)
         shape = shapeOf(resources.configuration)
         newWeb()
+        // 3.2.1: com targetSdk 36 o Android 16+ não chama mais o onBackPressed
+        // (o "voltar preditivo" fica ligado sempre) e o gesto/botão de voltar
+        // fechava o app. Pelo callback, o voltar vai para a página, que volta
+        // à tela anterior ou ao Agora, e só sai do app a partir do Agora.
+        if (Build.VERSION.SDK_INT >= 33) {
+            onBackInvokedDispatcher.registerOnBackInvokedCallback(
+                android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT
+            ) { UiBridge.js("window.__rl&&__rl.back()") }
+        }
     }
 
     /**
@@ -153,6 +162,7 @@ class MainActivity : Activity() {
         super.onDestroy()
     }
 
+    // Android 12 e antes (do 13 em diante vai pelo callback do onCreate)
     @Deprecated("Activity sem AndroidX")
     override fun onBackPressed() {
         UiBridge.js("window.__rl&&__rl.back()")
