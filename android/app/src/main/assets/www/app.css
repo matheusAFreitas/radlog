@@ -40,15 +40,6 @@ main { flex: 1; min-height: 0; overflow-y: auto; padding: 0 14px 16px; display: 
 
 .card { border: 1px solid var(--line); border-radius: 14px; background: var(--surface); padding: 12px 14px; display: grid; gap: 6px; }
 .card .k { font-size: 12px; color: var(--dim); }
-.hero { display: grid; justify-items: center; gap: 2px; padding: 6px 0 4px; }
-.dial { --d: min(200px, 58vw, 48vh); position: relative; width: var(--d); height: var(--d); }
-.dial svg { position: absolute; inset: 0; width: 100%; height: 100%; }
-.dial .in { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; }
-.dial .v { font-family: var(--mono); font-size: 34px; font-weight: 600; line-height: 1; font-variant-numeric: tabular-nums; }
-.dial .u { font-family: var(--mono); font-size: calc(var(--d) * .07); color: var(--muted); margin-top: 4px; }
-.lvl { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 600; margin-top: 6px; }
-.lvl svg { width: 14px; height: 14px; }
-.vs { font-size: 12.5px; color: var(--muted); text-align: center; }
 .two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .card { min-width: 0; }
 .two .card > * { overflow: hidden; text-overflow: ellipsis; }
@@ -254,3 +245,69 @@ button.ev:active { background: var(--surface-2); }
 .fpBtn { background: none; border-color: rgba(233,237,239,.32); margin-top: 4px; }
 .fpBtn span { display: block; color: var(--muted); font-weight: 400; font-size: 12px; margin-top: 2px; }
 .toast button { float: right; color: var(--accent); font-weight: 600; margin-left: 12px; background: none; border: 0; font-size: 13px; padding: 0; }
+
+/* ---- 3.2.0: telas repaginadas ---- */
+/* Agora: trifólio do PC com a forma do nível no meio e o número ao lado */
+.hero { display: flex; align-items: center; gap: 14px; padding: 10px 4px 2px; min-width: 0; }
+.hero .tf { width: 92px; height: 92px; flex: none; }
+.hv { min-width: 0; }
+.hv .big { font-family: var(--mono); font-size: 40px; font-weight: 600; line-height: 1; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.hv .unit { font-family: var(--mono); font-size: 13px; color: var(--muted); margin-left: 5px; }
+.hv .lv { display: flex; align-items: center; gap: 6px; font-weight: 600; font-size: 14px; margin-top: 8px; }
+.hv .lv svg { width: 12px; height: 12px; flex: none; }
+.hv .lv small { font-weight: 400; color: var(--muted); font-size: 13px; }
+.stats { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; padding: 10px 0; }
+.stats > div { padding: 0 12px; border-left: 1px solid var(--line); display: grid; min-width: 0; }
+.stats > div:first-child { border-left: 0; }
+.stats b { font-family: var(--mono); font-size: 17px; font-weight: 600; margin-top: 2px; white-space: nowrap; }
+.stats small, .stats .k { font-size: 11.5px; color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.chPlot { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 6px; margin-top: 4px; }
+.chPlot svg { width: 100%; height: 110px; display: block; touch-action: none; }
+.chY { position: relative; width: 34px; font-family: var(--mono); font-size: 10px; color: var(--dim); }
+.chY span { position: absolute; right: 0; transform: translateY(-50%); white-space: nowrap; }
+.chX { padding-left: 40px; }
+.btn.ico { display: flex; align-items: center; justify-content: center; gap: 8px; }
+.btn.ico svg { width: 16px; height: 16px; }
+.btn.lite { background: none; border-color: var(--line); color: var(--muted); font-weight: 400; font-size: 13px; min-height: 40px; padding: 8px 0; margin-top: -2px; }
+.btn.sm { display: inline-flex; align-items: center; justify-content: center; width: auto; min-height: 36px; padding: 0 14px; font-size: 13px; border-radius: 10px; flex: none; }
+/* RC102 */
+.rcnow .st { margin-left: auto; align-self: center; }
+.rcnow .mono.small { margin-top: -2px; }
+.tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.tile { display: grid; gap: 4px; justify-items: start; text-align: left; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); padding: 12px 14px; min-height: 92px; min-width: 0; }
+.tile:active { background: var(--surface-2); }
+.tile svg { width: 24px; height: 24px; color: var(--rc); margin-bottom: 2px; }
+.tile b { font-weight: 600; font-size: 14px; }
+.tile small { font-size: 11.5px; color: var(--dim); }
+.acts { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 2px; }
+.acts .btn.sm { flex: 1; }
+/* Alertas: filtro por aparelho, por dia, o que está valendo em cima */
+.flt { display: flex; gap: 8px; flex-wrap: wrap; }
+.flt button { font-size: 12.5px; border: 1px solid var(--line-2); border-radius: 999px; padding: 0 14px; min-height: 36px; color: var(--muted); }
+.flt button.on { color: var(--fg); border-color: var(--fg); }
+.live { font-size: 10.5px; font-weight: 600; border: 1px solid; border-radius: 999px; padding: 0 7px; margin-left: 4px; vertical-align: 1px; }
+.ev .r { white-space: nowrap; }
+/* Ajustes: seções com ícone, valor à direita */
+.sec { display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 13px; padding: 8px 2px 0; }
+.sec i { width: 24px; height: 24px; border-radius: 7px; background: var(--surface-2); display: grid; place-items: center; }
+.sec i svg { width: 14px; height: 14px; }
+.set { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-top: 1px solid var(--line); min-height: 52px; text-align: left; width: 100%; }
+.set:first-child { border-top: 0; }
+button.set:active, .set button.tx:active { background: var(--surface-2); }
+.set .tx { flex: 1; min-width: 0; display: grid; text-align: left; }
+.set .t { font-size: 13.5px; }
+.set small { font-size: 11.5px; color: var(--muted); }
+.set .val { font-family: var(--mono); font-size: 12px; color: var(--muted); white-space: nowrap; }
+.set .sw { flex: none; }
+.set.danger .t { color: var(--warn); }
+@media (max-width: 360px) {
+  .hero { gap: 10px; }
+  .hero .tf { width: 64px; height: 64px; }
+  .hv .big { font-size: 30px; }
+  .stats > div { padding: 0 8px; }
+  .stats b { font-size: 14px; }
+  .chY { width: 30px; } .chX { padding-left: 36px; }
+  .tile { min-height: 80px; padding: 10px; }
+}
+.set .sw, .set button > .sw { display: inline-block; }
+.band:not([hidden]) ~ main { padding-top: 10px; }
