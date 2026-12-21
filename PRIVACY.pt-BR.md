@@ -37,13 +37,14 @@ O RadLog só usa a internet nestas funções opcionais:
 - **Ver se há versão nova:** GitHub (`api.github.com`).
 - **Clima e radar de chuva:** Open-Meteo e RainViewer, com o lugar que você escolhe nas configurações. Esses serviços recebem as coordenadas necessárias para responder.
 
-No celular, só a nuvem usa a internet: lá não há busca de versão nova, clima nem radar.
+No celular, a nuvem e o mapa da trilha usam a internet: lá não há busca de versão nova, clima nem radar. O mapa da trilha baixa as imagens das ruas do OpenStreetMap (tile.openstreetmap.org) só com uma tela de trilha aberta; como em qualquer mapa, esses pedidos mostram ao OpenStreetMap qual região está na tela e o seu endereço IP, mas não a trilha nem as leituras.
 
 ## App de Android: permissões
 
 O app de Android pede só o que precisa para acompanhar o Radiacode 102:
 
-- **Bluetooth (dispositivos por perto):** achar e conectar o RC102. No Android 10 e 11, o próprio Android exige a permissão de localização para procurar aparelhos Bluetooth; o RadLog não lê a sua localização em nenhuma versão.
+- **Bluetooth (dispositivos por perto):** achar e conectar o RC102. No Android 10 e 11, o próprio Android exige a permissão de localização para procurar aparelhos Bluetooth.
+- **Localização (só com o app em uso), desde a 3.4.0:** só para a trilha. O GPS fica ligado só enquanto uma trilha grava (começa no "Saí de casa" ou pelo botão e para no "Voltei" ou no Parar). A trilha fica na pasta privada do app no celular: não vai para a nuvem, para o backup, para o PC nem para o PDF. Ela só sai do celular se você exportar (GPX), e aí só o trecho que você escolheu: por padrão os primeiros e os últimos 10 minutos (dá para mudar em Ajustes) ficam de fora, para o arquivo não mostrar onde você mora. Sem essa permissão todo o resto funciona; só a trilha não grava.
 - **Notificações:** a notificação fixa com a leitura e os alarmes.
 - **Rodar em segundo plano** (serviço em primeiro plano, sem otimização de bateria e de volta depois de reiniciar o celular): para o alarme funcionar com a tela apagada.
 - **Tela cheia por cima do bloqueio e vibração:** só para o alarme; o resto do app pede o desbloqueio.

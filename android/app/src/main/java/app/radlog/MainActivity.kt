@@ -191,6 +191,7 @@ class MainActivity : Activity() {
             .put("notifications", if (Build.VERSION.SDK_INT >= 33) has(Manifest.permission.POST_NOTIFICATIONS) else nm.areNotificationsEnabled())
             .put("battery", pm.isIgnoringBatteryOptimizations(packageName))
             .put("fullScreen", if (Build.VERSION.SDK_INT >= 34) nm.canUseFullScreenIntent() else true)
+            .put("location", has(Manifest.permission.ACCESS_FINE_LOCATION))
     }
 
     override fun onRequestPermissionsResult(code: Int, perms: Array<out String>, res: IntArray) {
@@ -231,6 +232,29 @@ class MainActivity : Activity() {
                         permCb = id; requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 2)
                     } else ok(permState())
                     "askBattery" -> { askBattery(); ok(true) }
+                    "askLocation" -> { // trilha (3.4.0): só "enquanto o app está em uso"
+                        permCb = id
+                        requestPermissions(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION), 3)
+                    }
+                    "openLocation" -> { // negou de vez: abre os ajustes do app
+                        startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")))
+                        ok(true)
+                    }
+                    "share" -> try { // arg: {"name","mime","data"}; o arquivo sai pelo "compartilhar"
+                        val o = JSONObject(arg)
+                        val dir = java.io.File(cacheDir, "compartilhar").apply { mkdirs(); listFiles()?.forEach { it.delete() } }
+                        val name = o.getString("name").replace(Regex("[^A-Za-z0-9._-]"), "_")
+                        val f = java.io.File(dir, name)
+                        f.writeText(o.getString("data"))
+                        val uri = androidx.core.content.FileProvider.getUriForFile(this@MainActivity, "$packageName.files", f)
+                        val i = Intent(Intent.ACTION_SEND).setType(o.optString("mime", "application/octet-stream"))
+                            .putExtra(Intent.EXTRA_STREAM, uri).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                        i.clipData = android.content.ClipData.newRawUri(name, uri)
+                        startActivity(Intent.createChooser(i, name))
+                        ok(true)
+                    } catch (e: Exception) {
+                        done(id, JSONObject().put("e", e.message ?: e.toString()).toString())
+                    }
                     "askFullScreen" -> {
                         if (Build.VERSION.SDK_INT >= 34) startActivity(Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT, Uri.parse("package:$packageName")))
                         ok(true)

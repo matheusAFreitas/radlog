@@ -378,7 +378,9 @@ func (a *App) setWhereOut(now time.Time, gmc, rc, name string, notHome bool) (Wh
 	}
 	a.logEvent(msg)
 	a.emitPeriods()
-	return a.GetWhereabouts(), err
+	w := a.GetWhereabouts()
+	a.trackOnWhere(w) // celular: a trilha começa no "Saí de casa" e para no "Voltei" (3.4.0)
+	return w, err
 }
 
 // mergePeriods junta trechos vindos de um backup ou de outro PC. A chave é o

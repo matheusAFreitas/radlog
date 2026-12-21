@@ -37,13 +37,14 @@ RadLog only connects to the internet for these optional features:
 - **Update check:** GitHub (`api.github.com`) to see if a new version exists.
 - **Weather and rain radar:** Open-Meteo and RainViewer, using the place you choose in settings. Those services receive the coordinates needed to answer the request.
 
-On the phone, only the cloud uses the internet: there is no update check, weather or radar there.
+On the phone, the cloud and the track map use the internet: there is no update check, weather or radar there. The track map downloads street images from OpenStreetMap (tile.openstreetmap.org) only while a track screen is open; like any map, those requests show OpenStreetMap which area is on screen and your IP address, but not the track or the readings.
 
 ## Android app: permissions
 
 The Android app only asks for what it needs to follow the Radiacode 102:
 
-- **Bluetooth (nearby devices):** to find and connect to the RC102. On Android 10 and 11, Android itself requires the location permission to search for Bluetooth devices; RadLog does not read your location on any version.
+- **Bluetooth (nearby devices):** to find and connect to the RC102. On Android 10 and 11, Android itself requires the location permission to search for Bluetooth devices.
+- **Location (only while the app is in use), from 3.4.0:** only for the track. The GPS is on only while a track is recording (it starts with "I left home", or by the button, and stops at "I'm back" or Stop). The track stays in the app's private folder on the phone: it does not go to the cloud, the backup, the PC or the PDF. It only leaves the phone if you export it (GPX), and then only the part you chose: by default the first and last 10 minutes (changeable in Settings) are left out, so the file does not show where you live. Without this permission everything else works; only the track does not record.
 - **Notifications:** the ongoing notification with the reading, and the alarms.
 - **Running in the background** (foreground service, no battery optimization, and back after the phone restarts): so the alarm works with the screen off.
 - **Full screen over the lock screen and vibration:** only for the alarm; the rest of the app asks you to unlock.

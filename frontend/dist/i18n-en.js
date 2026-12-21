@@ -5208,7 +5208,18 @@ const I18N_EN = {
 "Desfazer o falso positivo?": "Undo the false positive?",
 "O alerta volta para a lista aqui e no celular, e o minuto volta como estava.": "The alert returns to the list here and on the phone, and the minute goes back to how it was.",
 "o alerta ainda está acontecendo: dá para marcar quando ele acabar": "the alert is still happening: you can mark it when it ends",
-"falso positivo não encontrado": "false positive not found"
+"falso positivo não encontrado": "false positive not found",
+"Trilha começou": "Track started",
+"Trilha começou (saí de casa)": "Track started (left home)",
+"Trilha parada sem nenhum ponto do GPS (não foi guardada)": "Track stopped without any GPS point (not saved)",
+"ainda sem posição do GPS": "no GPS position yet",
+"escolhas da trilha": "track choices",
+"formato desconhecido": "unknown format",
+"nenhuma trilha gravando": "no track recording",
+"o fim do trecho tem que vir depois do começo": "the end of the part has to come after the start",
+"o trecho que sai do celular ficou vazio: diminua o corte": "the part that leaves the phone is empty: reduce the cut",
+"pare a trilha antes de apagar": "stop the track before deleting",
+"trilha não encontrada": "track not found"
 },
 "patterns": [
 [
@@ -15884,6 +15895,16 @@ const I18N_EN = {
 "download: GitHub answered ${1}",
 [
 "download: GitHub respondeu "
+]
+],
+[
+"Trilha parada: ",
+"^Trilha parada: ((?:(?! · ).)+?) pontos, ((?:(?! · ).)+?) km$",
+"Track stopped: ${1} points, ${2} km",
+[
+"Trilha parada: ",
+" pontos, ",
+" km"
 ]
 ],
 [

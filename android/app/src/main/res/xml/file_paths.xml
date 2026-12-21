@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- só a pasta de arquivos para compartilhar (a trilha exportada) -->
+<paths>
+    <cache-path name="compartilhar" path="compartilhar/" />
+</paths>
