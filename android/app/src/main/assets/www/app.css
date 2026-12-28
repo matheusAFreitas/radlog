@@ -371,3 +371,55 @@ button.set:active, .set button.tx:active { background: var(--surface-2); }
 .cutStep { display: inline-flex; align-items: center; gap: 6px; flex: none; }
 .cutStep button { width: 34px; height: 34px; border-radius: 9px; border: 1px solid var(--line-2); background: var(--surface-2); font-size: 18px; }
 .cutStep .mono { min-width: 52px; text-align: center; font-size: 12.5px; }
+
+/* ---- vidro (teste) ---- */
+.glass { --g: rgba(255,255,255,.055); --g2: rgba(255,255,255,.1); --edge: inset 0 1px 0 rgba(255,255,255,.2), inset 0 0 0 1px rgba(255,255,255,.07), inset 0 -1px 0 rgba(255,255,255,.05);
+  --line: rgba(255,255,255,.1); --line-2: rgba(255,255,255,.18); --surface-2: rgba(255,255,255,.09); --muted: #B4BDC4; --dim: #A3ADB4; --glow: 110,231,160; position: relative; background: none; }
+.glass[data-lv="atencao"] { --glow: 245,184,74; } .glass[data-lv="alarme"] { --glow: 242,140,56; } .glass[data-lv="perigo"] { --glow: 240,101,106; } .glass[data-lv="off"] { --glow: 124,150,170; }
+.glass::before { content: ""; position: fixed; inset: 0; z-index: -1; background:
+  radial-gradient(70% 38% at 12% 6%, rgba(var(--glow),.2), transparent 70%),
+  radial-gradient(75% 40% at 100% 52%, rgba(124,150,255,.15), transparent 70%),
+  radial-gradient(80% 36% at 10% 100%, rgba(244,114,182,.15), transparent 70%), var(--bg); }
+.glass main { position: absolute; inset: 0; padding-top: calc(var(--topH, 0px) + env(safe-area-inset-top, 0px)) !important; padding-bottom: calc(104px + env(safe-area-inset-bottom, 0px)); scroll-padding: calc(var(--topH, 0px) + 8px) 0 110px; }
+.glass .band, .glass .top, .glass .nav { position: relative; z-index: 2; }
+.glass .band:not([hidden]) ~ main { padding-top: calc(var(--topH, 0px) + 10px + env(safe-area-inset-top, 0px)) !important; }
+/* topo: desfoca e some aos poucos, sem uma linha dura */
+.glass .top::before { content: ""; position: absolute; inset: calc(-1 * env(safe-area-inset-top, 0px)) 0 -14px; z-index: -1; pointer-events: none; background: linear-gradient(rgba(11,14,16,.86) 55%, rgba(11,14,16,0));
+  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); -webkit-mask-image: linear-gradient(#000 65%, transparent); mask-image: linear-gradient(#000 65%, transparent); }
+.glass .conn { border-color: transparent; background: var(--g2); box-shadow: var(--edge); padding: 4px 11px; }
+.glass .top .tb { width: 40px; height: 40px; margin: -4px 2px -4px -4px; border-radius: 50%; background: var(--g2); box-shadow: var(--edge); font-size: 24px; position: relative; }
+.glass .top .tb::after { content: ""; position: absolute; inset: -4px; }
+/* cartões: véu claro com a borda acesa, sem desfoque */
+.glass .card, .glass .list, .glass .tile, .glass .dev, .glass .tkStats, .glass .rcd { border-color: transparent; border-radius: 20px; background: linear-gradient(165deg, rgba(255,255,255,.085), rgba(255,255,255,.035) 60%); box-shadow: var(--edge); }
+.glass .mstep.on { box-shadow: var(--edge), 0 0 0 1px var(--rc); }
+.glass .dev.on { box-shadow: var(--edge), 0 0 0 1px var(--accent); }
+.glass .away { border-radius: 16px; border-color: transparent; background: rgba(183,156,255,.13); box-shadow: var(--edge); }
+.glass .btn { border-radius: 999px; border-color: transparent; background: var(--g2); box-shadow: var(--edge); }
+.glass .btn.lite, .glass .btn.ghost { background: var(--g); }
+.glass .btn.pri { background: linear-gradient(#8CF2B6, #5FDD93); box-shadow: inset 0 1px 0 rgba(255,255,255,.6), 0 6px 20px rgba(110,231,160,.18); }
+.glass .btn.stop { background: linear-gradient(#F58085, #EC5B61); }
+.glass .btn.fpBtn { border-radius: 22px; }
+.glass .chips .seg, .glass .chhead .seg, .glass .seg.big { background: rgba(0,0,0,.28); border: 0; box-shadow: inset 0 0 0 1px rgba(255,255,255,.09), inset 0 2px 5px rgba(0,0,0,.35); border-radius: 999px; padding: 3px; }
+.glass .seg.big button { border-radius: 999px; }
+.glass .seg button.on { background: linear-gradient(#FFF, #DDE3E7); box-shadow: 0 2px 8px rgba(0,0,0,.4); }
+.glass .flt button { border-color: transparent; background: var(--g); box-shadow: var(--edge); }
+.glass .flt button.on { background: linear-gradient(#FFF, #DDE3E7); color: var(--bg); font-weight: 600; }
+.glass input, .glass select { background-color: rgba(0,0,0,.3); }
+.glass select option { background: #181D21; }
+/* barra de baixo: a lente */
+.glass .nav { position: fixed; left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom, 0px)); z-index: 3; border: 0; border-radius: 999px; padding: 5px; background: rgba(20,25,29,.62);
+  -webkit-backdrop-filter: blur(7px) saturate(1.7); backdrop-filter: blur(7px) saturate(1.7);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.34), inset 0 0 0 1px rgba(255,255,255,.12), inset 0 -8px 16px rgba(255,255,255,.04), 0 10px 30px rgba(0,0,0,.5); }
+.glass .nav { backdrop-filter: url(#lens) blur(5px) saturate(1.7); }
+.glass .nav button { flex: 1; min-width: 0; min-height: 52px; border-radius: 999px; align-content: center; color: #C3CBD1; }
+.glass .nav button.on { color: #fff; background: rgba(255,255,255,.14); box-shadow: inset 0 1px 0 rgba(255,255,255,.35), inset 0 0 0 1px rgba(255,255,255,.08); }
+.glass .nav .pill, .glass .nav button.on .pill { background: none; padding: 0; }
+/* folha e aviso: vidro mais cheio, porque têm texto e campos */
+.glass .scrim { background: rgba(0,0,0,.42); }
+.glass .sheet { left: 8px; right: 8px; bottom: calc(8px + env(safe-area-inset-bottom, 0px)); padding-bottom: 18px; border: 0; border-radius: 30px; background: rgba(22,27,32,.8); max-height: calc(92vh - env(safe-area-inset-top, 0px));
+  -webkit-backdrop-filter: blur(22px) saturate(1.5); backdrop-filter: blur(22px) saturate(1.5); box-shadow: inset 0 1px 0 rgba(255,255,255,.3), inset 0 0 0 1px rgba(255,255,255,.1), 0 -10px 50px rgba(0,0,0,.6); }
+.glass .cfoot { bottom: -18px; margin-bottom: -18px; padding-bottom: 14px; background: rgba(22,27,32,.97); }
+.glass .toast { border: 0; border-radius: 999px; padding: 12px 18px; bottom: calc(90px + env(safe-area-inset-bottom, 0px)); background: rgba(24,29,33,.84); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); box-shadow: var(--edge), 0 8px 28px rgba(0,0,0,.5); }
+.glass .map { border-radius: 20px; }
+.glass .mbtn button, .glass .mapbadge { border-color: transparent; background: rgba(18,22,26,.8); box-shadow: var(--edge); border-radius: 999px; }
+@media (prefers-reduced-transparency: reduce) { .glass .nav, .glass .sheet, .glass .toast { background: #161B20; -webkit-backdrop-filter: none; backdrop-filter: none; } }

@@ -466,4 +466,6 @@ window.I18N_EN = {
   "pouco": "low",
   "muito": "high",
   "Como ler este gráfico": "How to read this chart",
+  "Visual de vidro (teste)": "Glass look (test)",
+  "Desligue para comparar com o visual normal": "Turn off to compare with the normal look",
 };
