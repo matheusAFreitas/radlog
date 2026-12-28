@@ -1,5 +1,24 @@
 # Versões
 
+## 3.6.0
+- Celular: visual de vidro. A barra de baixo flutua e deixa ver, desfocado,
+  o que passa atrás dela; o topo, as folhas que abrem e os avisos também são
+  translúcidos.
+  - Nos cartões é só um véu claro com a borda acesa, para os números
+    continuarem fáceis de ler.
+  - A luz do fundo segue o nível: verde, amarela, laranja ou vermelha. A
+    faixa do alarme continua cheia, sem vidro.
+  - Para voltar ao visual de antes: Ajustes › Celular › Visual de vidro.
+
+**English**
+- Phone: glass look. The bottom bar floats and shows a blurred view of what
+  passes behind it; the top, the sheets and the notices are translucent too.
+  - Cards only get a light veil with a lit edge, so the numbers stay easy
+    to read.
+  - The background light follows the level: green, yellow, orange or red.
+    The alarm banner stays solid, with no glass.
+  - To go back to the previous look: Settings › Phone › Glass look.
+
 ## 3.5.0
 - Celular: telas de dentro repaginadas, com menos texto.
   - Um título só, com a seta de voltar no topo, em Trilha, Buscar fonte,

@@ -201,6 +201,7 @@ function render() {
   renderConn();
   renderBand();
   $("nav").hidden = !state.paired;
+  document.body.dataset.lv = state.paired ? lvOf(state.rc) : "off"; // a luz do fundo segue o nível
   const m = $("main");
   if (!state.paired) m.innerHTML = firstRun();
   else if (state.tab === "alertas") m.innerHTML = state.alertView && ad.ev ? alertaDet() : alertas();
@@ -208,7 +209,49 @@ function render() {
   else if (state.tab === "rc102") m.innerHTML = state.rcView === "espectro" ? espectro() : state.rcView === "medir" ? medir() : state.rcView === "sgram" ? sgram() : state.rcView === "busca" ? busca() : state.rcView === "trilha" ? trilha() : state.rcView === "trilhaDet" && tk.det ? trilhaDet() : rc102();
   else m.innerHTML = agora();
   bind();
+  glassLayout();
 }
+
+// ---------------- vidro (3.6.0) ----------------
+// Visual de vidro, nasce ligado e desliga em Ajustes › Celular. O desfoque de verdade fica só
+// no que flutua (barra de baixo, topo, folha, aviso): nos cartões é só um
+// véu claro, porque desfocar cada cartão pesa na WebView e o número grande
+// precisa de fundo parado. A faixa do alarme continua cheia, sem vidro.
+const glass = { on: true, w: 0 };
+try { glass.on = localStorage.getItem("glass") !== "0"; } catch (e) { /* */ }
+function glassApply() {
+  document.body.classList.toggle("glass", glass.on);
+  glass.w = 0;
+  glassLayout();
+}
+// a tela rola por baixo do topo e da barra: o recuo é a altura deles
+function glassLayout() {
+  if (!glass.on) return;
+  const h = (el) => (el.hidden ? 0 : el.offsetHeight), st = document.documentElement.style;
+  st.setProperty("--topH", h($("band")) + h($("top")) + "px");
+  const n = $("nav");
+  if (n.hidden || (n.offsetWidth === glass.w && glass.h === n.offsetHeight)) return;
+  glass.w = n.offsetWidth; glass.h = n.offsetHeight;
+  glassLens(glass.w, glass.h);
+}
+// a borda da barra entorta o que passa atrás, como uma lente: um mapa de
+// deslocamento do tamanho dela (vermelho = x, verde = y, 128 = parado)
+function glassLens(w, h) {
+  const c = document.createElement("canvas"); c.width = w; c.height = h;
+  const g = c.getContext("2d"), im = g.createImageData(w, h), R0 = h / 2, B = Math.min(18, R0);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const cx = Math.max(R0, Math.min(w - R0, x + 0.5)), dx = x + 0.5 - cx, dy = y + 0.5 - R0, d = Math.hypot(dx, dy) || 1;
+    const t = Math.max(0, Math.min(1, (d - (R0 - B)) / B)), k = t * t, o = (y * w + x) * 4;
+    im.data[o] = 128 - (dx / d) * k * 127; im.data[o + 1] = 128 - (dy / d) * k * 127; im.data[o + 2] = 128; im.data[o + 3] = 255;
+  }
+  g.putImageData(im, 0, 0);
+  let f = $("lensBox");
+  if (!f) { f = document.createElement("div"); f.id = "lensBox"; f.setAttribute("aria-hidden", "true"); document.body.appendChild(f); }
+  f.innerHTML = `<svg width="0" height="0"><filter id="lens" x="0" y="0" width="${w}" height="${h}" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB"><feImage href="${c.toDataURL()}" x="0" y="0" width="${w}" height="${h}" result="m"/><feDisplacementMap in="SourceGraphic" in2="m" scale="36" xChannelSelector="R" yChannelSelector="G"/></filter></svg>`;
+}
+new ResizeObserver(glassLayout).observe($("top"));
+new ResizeObserver(glassLayout).observe($("nav"));
+new ResizeObserver(glassLayout).observe($("band"));
 
 // ---------------- Agora ----------------
 // 3.2.0: o trifólio do PC (a forma do nível no meio) com o número ao lado,
@@ -1857,6 +1900,7 @@ function ajustes() {
   h += sec("celular", T("Celular")) + `<div class="list">`;
   h += set(T("Sem restrição de bateria"), T("Sem isso, alguns celulares fecham o app de madrugada"), sw(p.battery), "sBattery");
   h += set(T("Alarme por cima da tela bloqueada"), "", sw(p.fullScreen !== false), "sFull");
+  h += set(T("Visual de vidro"), T("Barra, topo e folhas translúcidos. Desligue se o celular ficar lento"), sw(glass.on), "sGlass");
   h += set(T("Idioma"), "", val(lang === "en" ? "English" : "Português"), "sLang");
   h += `</div>`;
   const tp = state.tkPrefs || { auto: true, cutMin: 10 };
@@ -2233,6 +2277,7 @@ function bind() {
   document.querySelectorAll("[data-cut]").forEach((b) => (b.onclick = async () => { const p = state.tkPrefs || { auto: true, cutMin: 10 }; try { state.tkPrefs = await call("SetTrackPrefs", { auto: p.auto, cutMin: Math.max(0, Math.min(60, p.cutMin + +b.dataset.cut)) }); } catch (e) { toast(errText(e)); } render(); }));
   if (state.rcView === "busca") bindBusca();
   q("rRecon", reconnectRc);
+  q("sGlass", () => { glass.on = !glass.on; try { localStorage.setItem("glass", glass.on ? "1" : "0"); } catch (e) { /* */ } glassApply(); render(); });
   q("sLog", copyLog);
   q("sTest", () => { const m = (state.settings || {}).alarmSound || "sirene"; nat("testAlarm", m === "mudo" ? "sirene" : m).catch(() => {}); });
   q("sCloud", cloudToggle);
@@ -2328,6 +2373,7 @@ on("whereabouts", (w) => { state.where = w; if (state.tab === "agora") render();
 on("resume", () => { loadPerms(); refreshAll(); });
 
 async function boot() {
+  glassApply();
   try { state.info = await nat("info"); } catch (e) { /* */ }
   try { state.settings = await call("GetSettings"); lang = state.settings.lang === "en" ? "en" : "pt"; } catch (e) { /* */ }
   if (lang === "en") document.documentElement.lang = "en";
