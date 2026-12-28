@@ -1,5 +1,37 @@
 # Versões
 
+## 3.6.2
+- Alerta marcado como falso positivo continua na lista de alertas, no
+  celular e no PC, em vez de sumir.
+  - Fica com o ícone vazado (só o contorno, na cor do nível), o título
+    apagado e a etiqueta "falso positivo".
+  - Tocando nele, o detalhe abre normal, com uma faixa dizendo quando foi
+    marcado, e o botão vira "Desfazer falso positivo".
+  - Continua fora da dose, dos picos, da contagem de alertas e do PDF, e o
+    minuto do RC102 continua refeito sem a leitura errada.
+  - No PC, a contagem mostra "+ 1 falso positivo" à parte.
+
+**English**
+- An alert marked as a false positive stays on the alert list, on the phone
+  and the PC, instead of disappearing.
+  - It shows a hollow icon (just the outline, in the level's color), a
+    faded title and a "false positive" tag.
+  - Tapping it opens the usual details, with a strip saying when it was
+    marked, and the button becomes "Undo false positive".
+  - It's still left out of the dose, the peaks, the alert count and the PDF,
+    and the RC102 minute stays redone without the bad reading.
+  - On the PC, the count shows "+ 1 false positive" separately.
+
+## 3.6.1
+- Celular em inglês: o motivo do fim do alerta ("RC102 desconectado",
+  "contador desconectado", "app fechado") aparecia em português na lista de
+  Alertas e no detalhe. Agora é traduzido.
+
+**English**
+- Phone in English: the reason an alert ended ("RC102 disconnected",
+  "counter disconnected", "app closed") showed in Portuguese in the Alerts
+  list and in the details. It is now translated.
+
 ## 3.6.0
 - Celular: visual de vidro. A barra de baixo flutua e deixa ver, desfocado,
   o que passa atrás dela; o topo, as folhas que abrem e os avisos também são
