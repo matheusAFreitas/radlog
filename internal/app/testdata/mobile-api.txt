@@ -9,7 +9,7 @@ func CloudLoginWait() (*app.CloudLoginDone, error)
 func CloudOpen(string) (app.CloudInfo, error)
 func CloudSyncNow() (app.CloudInfo, error)
 func DeleteTrack(int64) (error)
-func ExportTrack(int64, string) (app.TrackFile, error)
+func ExportTrack(int64, string, bool) (app.TrackFile, error)
 func GetAlertDetail(int64) (app.AlertDetail, error)
 func GetChart(string) (app.Chart, error)
 func GetCloud() (app.CloudInfo)
@@ -97,7 +97,7 @@ type app.SpecPeak {group string; nuclide string; kev float64; net float64; sigma
 type app.TrackFile {name string; mime string; data string}
 type app.TrackMark {n int; t int64; lat float64; lon float64}
 type app.TrackPrefs {auto bool; cutMin int}
-type app.TrackPt {t int64; lat float64; lon float64; acc float64; usv float64; cps float64}
+type app.TrackPt {t int64; lat float64; lon float64; acc float64; usv float64; cps float64; weak bool}
 type app.TrackSum {id int64; start int64; end int64; rec bool; auto bool; n int; dist float64; peak float64; peakAt int64; avg float64; dose float64; cutFrom int64; cutTo int64; cutSet bool; marks int}
 type app.TrackView {sum app.TrackSum; pts []app.TrackPt; marks []app.TrackMark}
 type app.Whereabouts {gmc string; radiacode string; normal bool; personal string; home string; since int64; notHome bool; open *app.Period; live map[string]app.DevLive}

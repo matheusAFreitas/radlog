@@ -27,6 +27,8 @@ import (
 const (
 	trackDirName   = "trilhas"
 	trackMaxAcc    = 50.0             // m: ponto pior que isso não entra
+	trackWeakAcc   = 20.0             // m: pior que isso é GPS fraco (3.9.0)
+	trackMaxSpeed  = 200.0 / 3.6      // m/s: mais rápido que isso é salto do GPS
 	trackRateFresh = 5 * time.Second  // leitura do RC102 mais velha que isso: ponto sem taxa
 	trackFlushTTL  = 30 * time.Second // grava a trilha aberta no disco no máximo a cada 30 s
 	trackCutDef    = 10               // min escondidos no começo e no fim (padrão)
@@ -41,6 +43,10 @@ type TrackPt struct {
 	Acc float64 `json:"acc"` // m
 	USv float64 `json:"usv"` // µSv/h
 	CPS float64 `json:"cps"`
+	// Weak: GPS fraco (3.9.0). Não é gravado: sai de trackWeak na hora de
+	// mostrar. O ponto fica guardado, mas fica fora da linha, da distância
+	// e dos arquivos (a não ser que a pessoa peça para levar).
+	Weak bool `json:"weak,omitempty"`
 }
 
 // TrackMark é um ponto marcado na mão (numerado).
@@ -436,8 +442,10 @@ func (a *App) GetTrack(id, sinceMs int64) (TrackView, error) {
 	if v.Marks == nil {
 		v.Marks = []TrackMark{}
 	}
-	for _, p := range tr.Pts {
+	weak := trackWeak(tr.Pts)
+	for i, p := range tr.Pts {
 		if p.T > sinceMs {
+			p.Weak = weak[i]
 			v.Pts = append(v.Pts, p)
 		}
 	}
@@ -516,10 +524,10 @@ func (a *App) trackSumLocked(tr *Track, now time.Time) TrackSum {
 	s.CutSet = tr.CutFrom != 0 || tr.CutTo != 0
 	var sum float64
 	var n int
+	s.Dist = trackDist(tr.Pts, trackWeak(tr.Pts))
 	for i, p := range tr.Pts {
 		if i > 0 {
 			q := tr.Pts[i-1]
-			s.Dist += haversine(q.Lat, q.Lon, p.Lat, p.Lon)
 			if q.USv > 0 {
 				dt := math.Min(float64(p.T-q.T)/3.6e6, 60.0/3600) // horas; lacuna longa não conta
 				s.Dose += q.USv * dt
@@ -539,6 +547,56 @@ func (a *App) trackSumLocked(tr *Track, now time.Time) TrackSum {
 	return s
 }
 
+// trackWeak marca os pontos de GPS fraco: precisão pior que trackWeakAcc,
+// ou um salto (rápido demais desde o último ponto bom, ou sai da rua e volta:
+// vai e volta mais de 25 m e termina perto de onde estava). O último ponto
+// só é julgado pela precisão e pela velocidade (ainda não tem o seguinte).
+func trackWeak(pts []TrackPt) []bool {
+	w := make([]bool, len(pts))
+	last := -1 // último ponto bom
+	for i, p := range pts {
+		if p.Acc > trackWeakAcc {
+			w[i] = true
+			continue
+		}
+		if last >= 0 {
+			q := pts[last]
+			out := haversine(q.Lat, q.Lon, p.Lat, p.Lon)
+			if dt := float64(p.T-q.T) / 1000; dt > 0 && out/dt > trackMaxSpeed && out > 2*(p.Acc+q.Acc)+10 {
+				w[i] = true
+				continue
+			}
+			if i+1 < len(pts) {
+				r := pts[i+1]
+				back := haversine(p.Lat, p.Lon, r.Lat, r.Lon)
+				direct := haversine(q.Lat, q.Lon, r.Lat, r.Lon)
+				if out > 25 && back > 25 && direct < 0.5*math.Min(out, back) {
+					w[i] = true
+					continue
+				}
+			}
+		}
+		last = i
+	}
+	return w
+}
+
+// trackDist soma a distância só pelos pontos bons.
+func trackDist(pts []TrackPt, weak []bool) float64 {
+	d := 0.0
+	last := -1
+	for i, p := range pts {
+		if weak[i] {
+			continue
+		}
+		if last >= 0 {
+			d += haversine(pts[last].Lat, pts[last].Lon, p.Lat, p.Lon)
+		}
+		last = i
+	}
+	return d
+}
+
 // haversine é a distância em metros entre dois pontos.
 func haversine(lat1, lon1, lat2, lon2 float64) float64 {
 	const r = 6371000.0
@@ -550,7 +608,9 @@ func haversine(lat1, lon1, lat2, lon2 float64) float64 {
 
 // ExportTrack monta o arquivo da trilha, só com o trecho que pode sair do
 // celular. format: "gpx".
-func (a *App) ExportTrack(id int64, format string) (TrackFile, error) {
+//
+// weak (3.9.0): leva também os pontos de GPS fraco (padrão: não leva).
+func (a *App) ExportTrack(id int64, format string, weak bool) (TrackFile, error) {
 	tr, err := a.loadTrack(id)
 	if err != nil {
 		return TrackFile{}, err
@@ -559,8 +619,9 @@ func (a *App) ExportTrack(id int64, format string) (TrackFile, error) {
 	from, to := a.trackCutLocked(&tr, time.Now())
 	a.trk.mu.Unlock()
 	var pts []TrackPt
-	for _, p := range tr.Pts {
-		if p.T >= from && p.T <= to {
+	wk := trackWeak(tr.Pts)
+	for i, p := range tr.Pts {
+		if p.T >= from && p.T <= to && (weak || !wk[i]) {
 			pts = append(pts, p)
 		}
 	}

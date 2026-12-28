@@ -1,5 +1,8 @@
 // Traduções da tela do celular (inglês). A chave é o texto em português.
 window.I18N_EN = {
+  // 3.9.0: GPS fraco
+  "Levar os pontos de GPS fraco ({0})": "Include the weak GPS points ({0})",
+  "Posição imprecisa (túnel, prédios). No mapa são as bolinhas apagadas.": "Imprecise position (tunnel, buildings). On the map they are the faded dots.",
   // 3.7.2: exportar para Downloads
   "Salvo em Downloads › RadLog: {0}": "Saved in Downloads › RadLog: {0}",
   "Não deu para salvar em Downloads: {0}": "Could not save to Downloads: {0}",
