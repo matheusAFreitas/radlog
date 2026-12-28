@@ -154,6 +154,7 @@ class RadLogService : Service(), Engine.Listener {
         wake?.let { if (it.isHeld) it.release() }
         try { app.radlog.go.mobile.Mobile.flush() } catch (_: Exception) {}
         instance = null
+        Widgets.serviceStopped(this) // o widget deixa de dizer "ao vivo"
         super.onDestroy()
     }
 
@@ -175,6 +176,7 @@ class RadLogService : Service(), Engine.Listener {
             main.post { gps(rec) }
             return
         }
+        if (name == "whereabouts") { Widgets.onWhere(this, data); return }
         if (name != "radiacode") return
         val st = try { JSONObject(data) } catch (_: Exception) { return }
         main.post { onRc(st) }
@@ -182,6 +184,7 @@ class RadLogService : Service(), Engine.Listener {
 
     private fun onRc(st: JSONObject) {
         alarm(st)
+        Widgets.onRc(this, st) // 3.7.0: widgets da tela inicial (no máximo a cada 30 s)
         // a notificação fixa: no máximo uma por segundo
         val now = System.currentTimeMillis()
         pending?.let { main.removeCallbacks(it) }

@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- fundo do widget (alarme): escuro translúcido, brilho na cor do nível no canto
+     de cima e borda clara. O Android não desfoca o papel de parede atrás. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="rectangle">
+            <corners android:radius="26dp" />
+            <gradient android:angle="285" android:startColor="#CC181E23" android:endColor="#DB0B0E10" />
+        </shape>
+    </item>
+    <item>
+        <shape android:shape="rectangle">
+            <corners android:radius="26dp" />
+            <gradient android:type="radial" android:gradientRadius="170dp" android:centerX="0" android:centerY="0"
+                android:startColor="#55F28C38" android:endColor="#00F28C38" />
+        </shape>
+    </item>
+    <item>
+        <shape android:shape="rectangle">
+            <corners android:radius="26dp" />
+            <stroke android:width="1.5dp" android:color="#B3F28C38" />
+        </shape>
+    </item>
+</layer-list>
