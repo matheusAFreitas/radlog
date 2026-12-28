@@ -1,5 +1,17 @@
 # Versões
 
+## 3.7.1
+- Widgets do celular: novo ajuste "Fundo dos widgets" em Ajustes > Celular,
+  com prévia num papel de parede claro e num escuro. Vai de 30% a 100%
+  (fundo fechado); o padrão agora é 90%, mais fechado que antes. Só o fundo
+  muda: o texto e o gráfico continuam inteiros.
+
+**English**
+- Phone widgets: new "Widget background" setting in Settings > Phone, with
+  a preview on a light and a dark wallpaper. It goes from 30% to 100%
+  (solid); the default is now 90%, more solid than before. Only the
+  background changes: the text and the chart stay fully visible.
+
 ## 3.7.0
 - Celular: widgets para a tela inicial (segure a tela inicial > Widgets >
   RadLog).

@@ -1929,6 +1929,7 @@ function ajustes() {
   h += set(T("Alarme por cima da tela bloqueada"), "", sw(p.fullScreen !== false), "sFull");
   h += set(T("Visual de vidro"), T("Barra, topo e folhas translúcidos. Desligue se o celular ficar lento"), sw(glass.on), "sGlass");
   h += set(T("Idioma"), "", val(lang === "en" ? "English" : "Português"), "sLang");
+  if (state.wAlpha) h += set(T("Fundo dos widgets"), T("Quanto o papel de parede aparece atrás deles"), val(T("{0}% fechado", state.wAlpha)), "sWAlpha");
   h += `</div>`;
   const tp = state.tkPrefs || { auto: true, cutMin: 10 };
   h += sec("trilha", T("Trilha")) + `<div class="list">`;
@@ -2314,6 +2315,7 @@ function bind() {
   q("sBattery", () => nat("askBattery").then(() => setTimeout(loadPerms, 1500)));
   q("sFull", () => nat("askFullScreen"));
   q("sLang", () => setLang(lang === "en" ? "pt" : "en"));
+  q("sWAlpha", widgetAlphaSheet);
   bindChart();
 }
 
@@ -2344,7 +2346,31 @@ async function loadEvents() {
   if (state.alertView) adRender();
   else if (state.tab === "alertas") render();
 }
-async function loadPerms() { try { state.perms = await nat("perms"); } catch (e) { /* fora do Android */ } render(); }
+async function loadPerms() {
+  try { state.perms = await nat("perms"); } catch (e) { /* fora do Android */ }
+  try { state.wAlpha = await nat("widgetAlpha", ""); } catch (e) { /* APK antigo ou fora do Android */ }
+  render();
+}
+
+// 3.7.1 (ACE 28/12): opacidade do fundo dos widgets da tela inicial, com
+// prévia num papel de parede claro e outro escuro. Só o fundo muda: o texto
+// e o gráfico continuam inteiros.
+function widgetAlphaSheet() {
+  const lineD = "M0 30 L12 27 L22 29 L34 24 L44 28 L56 25 L66 27 L78 18 L86 26 L98 24 L110 27 L120 25 L132 28 L144 22 L156 26 L168 24";
+  const mini = (cls) => `<div class="wpv ${cls}"><div class="wpw"><i class="wpb"></i><div class="wpc"><span class="wpl"><svg width="9" height="9" viewBox="0 0 16 16" fill="${COL.seguro}" aria-hidden="true">${SH.seguro}</svg>${esc(T("Seguro"))}</span><span class="mono">${esc(usv(0.079))}</span><small>µSv/h</small></div><svg viewBox="0 0 168 36" preserveAspectRatio="none"><path d="${lineD}" fill="none" stroke="#6EE7A0" stroke-width="1.8" vector-effect="non-scaling-stroke"/></svg></div></div>`;
+  sheet(`<h3>${esc(T("Fundo dos widgets"))}</h3><div class="wpvs">${mini("lt")}${mini("dk")}</div>`
+    + `<label class="wpr"><input id="wAl" type="range" min="30" max="100" step="5" value="${state.wAlpha || 90}" aria-label="${esc(T("Fundo dos widgets"))}"><span class="mono" id="wAlOut"></span></label>`
+    + `<p>${esc(T("100% deixa o fundo fechado; o texto e o gráfico não ficam transparentes junto."))}</p>`
+    + `<button class="btn pri" onclick="closeSheet()">${esc(T("Fechar"))}</button>`);
+  const r = $("wAl");
+  const show = () => {
+    document.querySelectorAll(".wpb").forEach((b) => (b.style.opacity = r.value / 100));
+    $("wAlOut").textContent = T("{0}% fechado", r.value);
+  };
+  show();
+  r.oninput = show;
+  r.onchange = async () => { try { state.wAlpha = await nat("widgetAlpha", String(r.value)); } catch (e) { toast(errText(e)); } render(); };
+}
 async function loadSettings() {
   try { state.settings = await call("GetSettings"); } catch (e) { /* */ }
   try { state.cloud = await call("GetCloud"); } catch (e) { /* */ }
@@ -2592,8 +2618,9 @@ const mock = (() => {
         default: return ok(null);
       }
     },
-    native(n) {
+    native(n, a) {
       switch (n) {
+        case "widgetAlpha": return ok(a ? Number(a) : 90);
         case "perms": return ok(scene === "primeira" ? { bluetooth: true, btOn: true, notifications: false, battery: false } : { bluetooth: true, notifications: true, battery: true, btOn: true, location: scene !== "sem-gps" });
         case "isPaired": return ok(scene !== "primeira" && scene !== "busca");
         case "alarm": return ok({ sev: lvl === "alarme" ? "alarme" : null, quiet: false });

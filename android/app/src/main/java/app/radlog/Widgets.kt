@@ -193,7 +193,8 @@ object Widgets {
         val rv = RemoteViews(app.packageName, layout)
         val r = v.res
         val col = color(v.lv)
-        rv.setInt(R.id.w_root, "setBackgroundResource", when (v.lv) {
+        rv.setInt(R.id.w_bg, "setImageAlpha", alpha(app) * 255 / 100)
+        rv.setImageViewResource(R.id.w_bg, when (v.lv) {
             "atencao" -> R.drawable.bg_w_atencao
             "alarme" -> R.drawable.bg_w_alarme
             "perigo" -> R.drawable.bg_w_perigo
@@ -291,6 +292,19 @@ object Widgets {
             }
         }
         return rv
+    }
+
+    // ---------- opacidade do fundo (3.7.1, Ajustes > Celular) ----------
+
+    const val ALPHA_DEF = 90
+
+    /** Opacidade do fundo em %, de 30 (bem transparente) a 100 (fechado). */
+    fun alpha(ctx: Context): Int =
+        ctx.getSharedPreferences("widgets", Context.MODE_PRIVATE).getInt("alpha", ALPHA_DEF).coerceIn(30, 100)
+
+    fun setAlpha(ctx: Context, pct: Int) {
+        ctx.getSharedPreferences("widgets", Context.MODE_PRIVATE).edit().putInt("alpha", pct.coerceIn(30, 100)).apply()
+        refresh(ctx, chart = false, where = false)
     }
 
     // ---------- ajudantes ----------
