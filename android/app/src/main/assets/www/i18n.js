@@ -51,7 +51,7 @@ window.I18N_EN = {
   "Arraste as bolinhas pra cortar mais.": "Drag the dots to cut more.",
   "Voltar ao automático": "Back to automatic",
   "Exportar GPX": "Export GPX",
-  "O arquivo vai para Downloads › RadLog e leva só o trecho verde.": "The file goes to Downloads › RadLog and carries only the green part.",
+  "Os dois vão para Downloads › RadLog e levam só o trecho verde. O .rctrk é o formato do app oficial: suba em radiaverse.com.": "Both go to Downloads › RadLog and carry only the green part. The .rctrk is the official app's format: upload it at radiaverse.com.",
   "Apagar trilha": "Delete track",
   "Apagar esta trilha?": "Delete this track?",
   "Não dá para desfazer.": "This cannot be undone.",

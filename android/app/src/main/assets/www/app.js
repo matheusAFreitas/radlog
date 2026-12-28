@@ -751,8 +751,8 @@ function trilhaDet() {
   h += `<div class="tkStats"><div><div class="k">${esc(T("Pico"))}</div><div class="v" style="color:${s.peak > 0 ? "#F0656A" : "inherit"}">${s.peak > 0 ? esc(usv(s.peak)) : "—"}</div><div class="d">${s.peak > 0 ? esc("µSv/h · " + hhmm(s.peakAt)) : ""}</div></div>`
     + `<div><div class="k">${esc(T("Média"))}</div><div class="v">${s.avg > 0 ? esc(usv(s.avg)) : "—"}</div><div class="d">µSv/h</div></div>`
     + `<div><div class="k">${esc(T("Dose"))}</div><div class="v">${esc(fmt(s.dose || 0, (s.dose || 0) < 1 ? 2 : 1))}</div><div class="d">µSv</div></div></div>`;
-  h += `<button class="btn" id="tkdGpx">${esc(T("Exportar GPX"))}</button>`;
-  h += `<span class="small">${esc(T("O arquivo vai para Downloads › RadLog e leva só o trecho verde."))}</span>`;
+  h += `<div style="display:flex;gap:8px"><button class="btn" style="flex:1" id="tkdGpx">GPX</button><button class="btn" style="flex:1" id="tkdRc">Radiaverse (.rctrk)</button></div>`;
+  h += `<span class="small">${esc(T("Os dois vão para Downloads › RadLog e levam só o trecho verde. O .rctrk é o formato do app oficial: suba em radiaverse.com."))}</span>`;
   h += `<button class="btn ghost danger" id="tkdDel">${esc(T("Apagar trilha"))}</button>`;
   return h;
 }
@@ -761,17 +761,21 @@ function bindTrilhaDet() {
   const v = tk.det; if (!v) return;
   const s = v.sum;
   q("tkdAuto", async () => { try { tk.det.sum = await call("SetTrackCut", s.id, 0, 0); } catch (e) { toast(errText(e)); } tkRedraw(); });
-  q("tkdGpx", async () => {
-    // 3.7.2 (ACE): salva direto em Downloads/RadLog; compartilhar fica no aviso
+  // 3.7.2 (ACE): salva direto em Downloads/RadLog; compartilhar fica no aviso.
+  // 3.8.0: o mesmo para o .rctrk (app oficial), que sobe no Radiaverse
+  const exp = async (fmt) => {
     let f;
-    try { f = await call("ExportTrack", s.id, "gpx"); } catch (e) { toast(errText(e)); return; }
+    try { f = await call("ExportTrack", s.id, fmt); } catch (e) { toast(errText(e)); return; }
+    const share = () => nat("share", JSON.stringify(f)).catch((e) => toast(errText(e)));
     try {
       const r = await nat("saveDownload", JSON.stringify(f));
-      toast(T("Salvo em Downloads › RadLog: {0}", (r && r.name) || f.name), T("Compartilhar"), () => nat("share", JSON.stringify(f)).catch((e) => toast(errText(e))));
+      toast(T("Salvo em Downloads › RadLog: {0}", (r && r.name) || f.name), T("Compartilhar"), share);
     } catch (e) {
-      toast(T("Não deu para salvar em Downloads: {0}", T(errText(e))), T("Compartilhar"), () => nat("share", JSON.stringify(f)).catch((e2) => toast(errText(e2))));
+      toast(T("Não deu para salvar em Downloads: {0}", T(errText(e))), T("Compartilhar"), share);
     }
-  });
+  };
+  q("tkdGpx", () => exp("gpx"));
+  q("tkdRc", () => exp("rctrk"));
   q("tkdDel", () => {
     sheet(`<h3>${esc(T("Apagar esta trilha?"))}</h3><p class="small">${esc(T("Não dá para desfazer."))}</p><div class="acts"><button class="btn sm" onclick="closeSheet()">${esc(T("Cancelar"))}</button><button class="btn sm stop" id="tkdDelOk">${esc(T("Apagar"))}</button></div>`);
     $("tkdDelOk").onclick = async () => { closeSheet(); try { await call("DeleteTrack", s.id); tkDetClose(); } catch (e) { toast(errText(e)); } };
@@ -2542,7 +2546,7 @@ const mock = (() => {
         case "MarkTrackPoint": { const r = tkMock.rec, q = r.pts[r.pts.length - 1]; r.marks.push({ n: r.marks.length + 1, t: q.t, lat: q.lat, lon: q.lon }); return ok(r.marks.length); }
         case "SetTrackCut": { const [id, f, t] = arguments[1]; const tr = tkMock.saved.find((x) => x.id === id); tr.cutFrom = f; tr.cutTo = t; return ok(tkMock.sum(tr)); }
         case "DeleteTrack": tkMock.saved = tkMock.saved.filter((x) => x.id !== arguments[1][0]); return ok(null);
-        case "ExportTrack": return ok({ name: "RadLog-trilha.gpx", mime: "application/gpx+xml", data: "<gpx/>" });
+        case "ExportTrack": return (arguments[1] || [])[1] === "rctrk" ? ok({ name: "RadLog-trilha.rctrk", mime: "application/octet-stream", data: "{}" }) : ok({ name: "RadLog-trilha.gpx", mime: "application/gpx+xml", data: "<gpx/>" });
         case "GetRcSearch": { // ?cena=fonte: chegando perto de uma fonte
           const t1 = Date.now(), since = Math.max(arguments[1][0] || 0, t1 - 40e3), pts = [];
           for (let t = Math.ceil((since + 1) / 500) * 500; t <= t1; t += 500) {

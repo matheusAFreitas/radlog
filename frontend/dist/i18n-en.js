@@ -5231,7 +5231,9 @@ const I18N_EN = {
 "O alerta continua na lista, vazado, e saiu das contas aqui e no celular.": "The alert stays on the list, hollow, and left the counts here and on the phone.",
 "O alerta voltou a contar.": "The alert counts again.",
 "O alerta volta a contar aqui e no celular, e o minuto volta como estava.": "The alert counts again here and on the phone, and the minute goes back to how it was.",
-"Alertas marcados como leitura errada do aparelho. Continuam na lista de alertas, vazados, mas ficam fora das contas e do PDF, aqui e no celular.": "Alerts marked as a bad reading from the device. They stay on the alert list, hollow, but are left out of the counts and the PDF, here and on the phone."
+"Alertas marcados como leitura errada do aparelho. Continuam na lista de alertas, vazados, mas ficam fora das contas e do PDF, aqui e no celular.": "Alerts marked as a bad reading from the device. They stay on the alert list, hollow, but are left out of the counts and the PDF, here and on the phone.",
+"o trecho não tem a taxa do RC102: o .rctrk precisa dela": "this part has no RC102 rate: the .rctrk needs it",
+"o trecho não tem a taxa do RadiaCode: o .rctrk precisa dela": "this part has no RC102 rate: the .rctrk needs it"
 },
 "patterns": [
 [

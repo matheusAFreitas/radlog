@@ -571,8 +571,82 @@ func (a *App) ExportTrack(id int64, format string) (TrackFile, error) {
 	switch format {
 	case "gpx":
 		return TrackFile{Name: name + ".gpx", Mime: "application/gpx+xml", Data: trackGPX(tr, pts, from, to)}, nil
+	case "rctrk":
+		data, err := trackRctrk(tr, pts)
+		if err != nil {
+			return TrackFile{}, err
+		}
+		return TrackFile{Name: name + ".rctrk", Mime: "application/octet-stream", Data: data}, nil
 	}
 	return TrackFile{}, errors.New("formato desconhecido")
+}
+
+// trackRctrk monta o .rctrk (JSON) do app oficial da Radiacode, que o
+// Radiaverse aceita (3.8.0). Conferido com um arquivo de teste: com
+// "sv": false o doseRate vai em µR/h (µSv/h × 100); date em segundos Unix,
+// countRate em CPS, acc em metros. Só vão os pontos que têm a taxa do RC102.
+// O número de série do aparelho fica de fora ("RC-102").
+func trackRctrk(tr Track, pts []TrackPt) (string, error) {
+	type marker struct {
+		Date      int64   `json:"date"`
+		CountRate float64 `json:"countRate"`
+		DoseRate  float64 `json:"doseRate"`
+		Lat       float64 `json:"lat"`
+		Lon       float64 `json:"lon"`
+		Acc       float64 `json:"acc"`
+	}
+	type period struct {
+		Start    int64 `json:"start"`
+		End      int64 `json:"end"`
+		Distance int64 `json:"distance"`
+	}
+	r2 := func(v float64, n float64) float64 { return math.Round(v*n) / n }
+	var ms []marker
+	dist := 0.0
+	var prev *TrackPt
+	for i := range pts {
+		p := pts[i]
+		if prev != nil {
+			dist += haversine(prev.Lat, prev.Lon, p.Lat, p.Lon)
+		}
+		prev = &pts[i]
+		if p.USv <= 0 {
+			continue
+		}
+		acc := p.Acc
+		if acc <= 0 {
+			acc = 5
+		}
+		ms = append(ms, marker{Date: p.T / 1000, CountRate: r2(p.CPS, 100), DoseRate: r2(p.USv*100, 100),
+			Lat: r2(p.Lat, 1e7), Lon: r2(p.Lon, 1e7), Acc: r2(acc, 10)})
+	}
+	if len(ms) == 0 {
+		return "", errors.New("o trecho não tem a taxa do RC102: o .rctrk precisa dela")
+	}
+	start, end := pts[0].T/1000, pts[len(pts)-1].T/1000
+	// id: UUID fixo por trilha (exportar de novo substitui no site em vez de duplicar)
+	h := uint64(tr.ID)*0x9E3779B97F4A7C15 ^ 0xD1B54A32D192ED03
+	h2 := h*0xBF58476D1CE4E5B9 ^ uint64(tr.Start)
+	id := strings.ToUpper(fmt.Sprintf("%08x-%04x-4%03x-a%03x-%012x", uint32(h>>32), uint16(h>>16), uint16(h)&0xfff, uint16(h2>>48)&0xfff, h2&0xffffffffffff))
+	out := struct {
+		Title   string   `json:"title"`
+		Sv      bool     `json:"sv"`
+		EnComp  bool     `json:"energy_compensation"`
+		Periods []period `json:"periods"`
+		Devices []string `json:"devices"`
+		Start   int64    `json:"start"`
+		ID      string   `json:"id"`
+		Markers []marker `json:"markers"`
+	}{
+		Title: "RadLog " + time.UnixMilli(tr.Start).Format("2006-01-02 15:04"), EnComp: true,
+		Periods: []period{{Start: start, End: end, Distance: int64(math.Round(dist))}},
+		Devices: []string{"RC-102"}, Start: start, ID: id, Markers: ms,
+	}
+	b, err := json.MarshalIndent(out, "", " ")
+	if err != nil {
+		return "", err
+	}
+	return string(b), nil
 }
 
 func trackGPX(tr Track, pts []TrackPt, from, to int64) string {
