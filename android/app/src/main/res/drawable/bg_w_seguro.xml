@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- fundo do widget (seguro): escuro translúcido, brilho na cor do nível no canto
+<!-- fundo do widget (seguro): escuro (a transparência vem do ajuste "Fundo dos widgets", 3.7.1), brilho na cor do nível no canto
      de cima e borda clara. O Android não desfoca o papel de parede atrás. -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item>
         <shape android:shape="rectangle">
             <corners android:radius="26dp" />
-            <gradient android:angle="285" android:startColor="#CC181E23" android:endColor="#DB0B0E10" />
+            <gradient android:angle="285" android:startColor="#FF181E23" android:endColor="#FF0B0E10" />
         </shape>
     </item>
     <item>

@@ -287,6 +287,10 @@ class MainActivity : Activity() {
                         }
                         ok(true)
                     }
+                    "widgetAlpha" -> { // 3.7.1: opacidade do fundo dos widgets ("" só lê)
+                        arg.toIntOrNull()?.let { Widgets.setAlpha(this@MainActivity, it) }
+                        ok(Widgets.alpha(this@MainActivity))
+                    }
                     "exit" -> { finish(); ok(true) }
                     else -> done(id, JSONObject().put("e", "função desconhecida: $name").toString())
                 }

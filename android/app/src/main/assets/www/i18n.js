@@ -1,5 +1,10 @@
 // Traduções da tela do celular (inglês). A chave é o texto em português.
 window.I18N_EN = {
+  // 3.7.1: fundo dos widgets
+  "Fundo dos widgets": "Widget background",
+  "Quanto o papel de parede aparece atrás deles": "How much of the wallpaper shows behind them",
+  "{0}% fechado": "{0}% solid",
+  "100% deixa o fundo fechado; o texto e o gráfico não ficam transparentes junto.": "100% makes the background solid; the text and the chart don't get transparent with it.",
   // 3.4.0: Trilha
   "média {0}": "average {0}",
   "mais quente {0}": "hottest {0}",
