@@ -1,5 +1,41 @@
 # Versões
 
+## 3.5.0
+- Celular: telas de dentro repaginadas, com menos texto.
+  - Um título só, com a seta de voltar no topo, em Trilha, Buscar fonte,
+    Espectro, Espectrograma, Medir objeto e no detalhe do alerta.
+  - Agora: número, trifólio e gráfico maiores, e um "Voltei" só.
+  - Medir objeto: a resposta vem primeiro, com duas barras comparando o
+    fundo e o objeto. O passo que ainda não começou fica cinza.
+  - Espectro: o nome do isótopo em cima de cada pico, e log ou linear como
+    uma escolha. Tocar num pico diz o que ele é.
+  - Espectrograma: legenda de cores, de pouco a muito.
+  - Buscar fonte: número maior e botões grandes para o som e a média.
+  - Configurar o RC102: Gravar e Cancelar sempre à vista, e o símbolo do
+    nível ao lado de nível 1 e nível 2.
+  - As explicações do Espectro e do Espectrograma ficam atrás de um "?".
+  - A opção escolhida (6 h, 24 h, log…) se destaca mais, a bateria do RC102
+    aparece no topo também na aba RC102, e Falsos positivos só aparece em
+    Ajustes quando há algum.
+
+**English**
+- Phone: inner screens redesigned, with less text.
+  - A single title, with the back arrow at the top, in Track, Find source,
+    Spectrum, Spectrogram, Measure an object and the alert details.
+  - Now: bigger number, trefoil and chart, and a single "I'm back".
+  - Measure an object: the answer comes first, with two bars comparing the
+    background and the object. A step that hasn't started stays gray.
+  - Spectrum: the isotope name above each peak, and log or linear as a
+    choice. Tapping a peak tells what it is.
+  - Spectrogram: color legend, from low to high.
+  - Find source: bigger number and large buttons for sound and averaging.
+  - Set up the RC102: Save and Cancel always in view, and the level symbol
+    next to level 1 and level 2.
+  - The Spectrum and Spectrogram explanations sit behind a "?".
+  - The selected option (6 h, 24 h, log…) stands out more, the RC102 battery
+    shows at the top in the RC102 tab too, and False positives only appears
+    in Settings when there are any.
+
 ## 3.4.2
 - Celular: três telas que a 3.4.0 deixou tortas.
   - Primeira vez: o botão Permitir tinha virado um quadradinho com o texto
