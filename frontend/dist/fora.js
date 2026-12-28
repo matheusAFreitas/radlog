@@ -282,8 +282,15 @@ function periodForm(p, onDone) {
   // os dois em casa: esqueci de levar; GMC em casa e Radiacode comigo: saí com ele (2.38.0)
   // 2.101.8: com o GMC-800 ignorado (tubo quebrado) também dá para sair com o RC102
   const both = () => (pick(segG) === "casa" || pick(segG) === "fora") && (pick(segR) === "casa" || pick(segR) === "comigo");
+  // 3.4.1: nesta tela, RC102 "comigo" já quer dizer que você saiu com ele (GMC-800
+  // em casa ou ignorado): sem caixinha, salva como saída. Trecho antigo salvo sem a
+  // marca (GMC-800 ignorado, RC102 comigo, você em casa) fica como está enquanto os
+  // aparelhos não mudarem, e a caixinha aparece só para ele.
+  const old = !!p.id && !p.notHome && w.radiacode === "comigo" && w.gmc !== "comigo";
+  const keepOld = () => old && pick(segG) === w.gmc && pick(segR) === w.radiacode;
+  const rcOut = () => pick(segR) === "comigo" && !keepOld();
   const syncNh = () => {
-    nh.hidden = !both();
+    nh.hidden = !both() || rcOut();
     nhTxt.textContent = pick(segR) === "comigo" ? " eu não estava em casa (saí com o RC102)" : " eu não estava em casa (esqueci de levar os dois)";
   };
   [segG, segR].forEach((x) => x.addEventListener("click", () => setTimeout(syncNh, 0)));
@@ -303,7 +310,7 @@ function periodForm(p, onDone) {
     const f = open ? p.from : fromLocalInput(from.value), t = open ? 0 : fromLocalInput(to.value);
     if (!open && !(f < t)) { err.textContent = "O fim precisa ser depois do início."; err.hidden = false; return; }
     try {
-      await api.SavePeriod({ id: p.id || 0, from: f, to: t, name: name.value, gmc: pick(segG), radiacode: pick(segR), notHome: both() && nhBox.checked });
+      await api.SavePeriod({ id: p.id || 0, from: f, to: t, name: name.value, gmc: pick(segG), radiacode: pick(segR), notHome: both() && (rcOut() || nhBox.checked) });
       toast(p.id ? "Trecho salvo" : "Trecho adicionado");
       onDone(true);
     } catch (e) { err.textContent = errMsg(e); err.hidden = false; }
