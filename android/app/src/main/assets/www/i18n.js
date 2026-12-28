@@ -444,7 +444,7 @@ window.I18N_EN = {
   "valor do minuto": "minute value",
   "{0} desde {1} · {2} min": "{0} since {1} · {2} min",
   "{0} {1}–{2} · {3} min": "{0} {1}–{2} · {3} min",
-  "µSv/h · pico {0}×": "µSv/h · peak {0}×",
+  "µSv/h · pico {0}×": "peak {0}×",
   // telas de dentro repaginadas (3.5.0)
   "Escala": "Scale",
   "log": "log",
@@ -466,6 +466,7 @@ window.I18N_EN = {
   "pouco": "low",
   "muito": "high",
   "Como ler este gráfico": "How to read this chart",
-  "Visual de vidro (teste)": "Glass look (test)",
-  "Desligue para comparar com o visual normal": "Turn off to compare with the normal look",
+  // visual de vidro (3.6.0)
+  "Visual de vidro": "Glass look",
+  "Barra, topo e folhas translúcidos. Desligue se o celular ficar lento": "Translucent bar, top and sheets. Turn off if the phone gets slow",
 };

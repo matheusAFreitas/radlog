@@ -212,8 +212,8 @@ function render() {
   glassLayout();
 }
 
-// ---------------- vidro (teste) ----------------
-// Visual de vidro, ligado em Ajustes › Celular. O desfoque de verdade fica só
+// ---------------- vidro (3.6.0) ----------------
+// Visual de vidro, nasce ligado e desliga em Ajustes › Celular. O desfoque de verdade fica só
 // no que flutua (barra de baixo, topo, folha, aviso): nos cartões é só um
 // véu claro, porque desfocar cada cartão pesa na WebView e o número grande
 // precisa de fundo parado. A faixa do alarme continua cheia, sem vidro.
@@ -1900,7 +1900,7 @@ function ajustes() {
   h += sec("celular", T("Celular")) + `<div class="list">`;
   h += set(T("Sem restrição de bateria"), T("Sem isso, alguns celulares fecham o app de madrugada"), sw(p.battery), "sBattery");
   h += set(T("Alarme por cima da tela bloqueada"), "", sw(p.fullScreen !== false), "sFull");
-  h += set(T("Visual de vidro (teste)"), T("Desligue para comparar com o visual normal"), sw(glass.on), "sGlass");
+  h += set(T("Visual de vidro"), T("Barra, topo e folhas translúcidos. Desligue se o celular ficar lento"), sw(glass.on), "sGlass");
   h += set(T("Idioma"), "", val(lang === "en" ? "English" : "Português"), "sLang");
   h += `</div>`;
   const tp = state.tkPrefs || { auto: true, cutMin: 10 };

@@ -372,7 +372,7 @@ button.set:active, .set button.tx:active { background: var(--surface-2); }
 .cutStep button { width: 34px; height: 34px; border-radius: 9px; border: 1px solid var(--line-2); background: var(--surface-2); font-size: 18px; }
 .cutStep .mono { min-width: 52px; text-align: center; font-size: 12.5px; }
 
-/* ---- vidro (teste) ---- */
+/* ---- 3.6.0: vidro (body.glass; desliga em Ajustes) ---- */
 .glass { --g: rgba(255,255,255,.055); --g2: rgba(255,255,255,.1); --edge: inset 0 1px 0 rgba(255,255,255,.2), inset 0 0 0 1px rgba(255,255,255,.07), inset 0 -1px 0 rgba(255,255,255,.05);
   --line: rgba(255,255,255,.1); --line-2: rgba(255,255,255,.18); --surface-2: rgba(255,255,255,.09); --muted: #B4BDC4; --dim: #A3ADB4; --glow: 110,231,160; position: relative; background: none; }
 .glass[data-lv="atencao"] { --glow: 245,184,74; } .glass[data-lv="alarme"] { --glow: 242,140,56; } .glass[data-lv="perigo"] { --glow: 240,101,106; } .glass[data-lv="off"] { --glow: 124,150,170; }
