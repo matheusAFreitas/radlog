@@ -433,6 +433,11 @@ window.I18N_EN = {
   "Sem leituras gravadas em volta do alerta.": "No readings saved around the alert.",
   "Só há o valor de cada minuto deste alerta.": "There's only the value of each minute for this alert.",
   "Terminou porque": "Ended because",
+  // motivos gravados pelo Go no alerta (alerts.go); "RadiaCode" é de alertas antigos
+  "RC102 desconectado": "RC102 disconnected",
+  "RadiaCode desconectado": "RC102 disconnected",
+  "contador desconectado": "counter disconnected",
+  "app fechado": "app closed",
   "alerta": "alert",
   "em casa (você estava fora)": "at home (you were away)",
   "em casa": "at home",
