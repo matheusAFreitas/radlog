@@ -1,5 +1,15 @@
 # Versões
 
+## 3.7.2
+- Celular: "Exportar GPX" da trilha agora salva o arquivo direto em
+  Downloads > RadLog, sem abrir o menu de compartilhar. Aparece um aviso
+  com o nome do arquivo e um botão "Compartilhar", para quem quiser mandar.
+
+**English**
+- Phone: the track's "Export GPX" now saves the file straight to
+  Downloads > RadLog instead of opening the share menu. A notice shows the
+  file name, with a "Share" button if you want to send it.
+
 ## 3.7.1
 - Widgets do celular: novo ajuste "Fundo dos widgets" em Ajustes > Celular,
   com prévia num papel de parede claro e num escuro. Vai de 30% a 100%

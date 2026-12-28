@@ -1,5 +1,11 @@
 // Traduções da tela do celular (inglês). A chave é o texto em português.
 window.I18N_EN = {
+  // 3.7.2: exportar para Downloads
+  "Salvo em Downloads › RadLog: {0}": "Saved in Downloads › RadLog: {0}",
+  "Não deu para salvar em Downloads: {0}": "Could not save to Downloads: {0}",
+  "Compartilhar": "Share",
+  "não deu para criar o arquivo em Downloads": "could not create the file in Downloads",
+  "não deu para gravar em Downloads": "could not write to Downloads",
   // 3.7.1: fundo dos widgets
   "Fundo dos widgets": "Widget background",
   "Quanto o papel de parede aparece atrás deles": "How much of the wallpaper shows behind them",
@@ -45,7 +51,7 @@ window.I18N_EN = {
   "Arraste as bolinhas pra cortar mais.": "Drag the dots to cut more.",
   "Voltar ao automático": "Back to automatic",
   "Exportar GPX": "Export GPX",
-  "O arquivo leva só o trecho verde. A trilha em si fica só neste celular.": "The file carries only the green part. The track itself stays on this phone only.",
+  "O arquivo vai para Downloads › RadLog e leva só o trecho verde.": "The file goes to Downloads › RadLog and carries only the green part.",
   "Apagar trilha": "Delete track",
   "Apagar esta trilha?": "Delete this track?",
   "Não dá para desfazer.": "This cannot be undone.",

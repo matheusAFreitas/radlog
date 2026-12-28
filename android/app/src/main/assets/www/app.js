@@ -752,7 +752,7 @@ function trilhaDet() {
     + `<div><div class="k">${esc(T("Média"))}</div><div class="v">${s.avg > 0 ? esc(usv(s.avg)) : "—"}</div><div class="d">µSv/h</div></div>`
     + `<div><div class="k">${esc(T("Dose"))}</div><div class="v">${esc(fmt(s.dose || 0, (s.dose || 0) < 1 ? 2 : 1))}</div><div class="d">µSv</div></div></div>`;
   h += `<button class="btn" id="tkdGpx">${esc(T("Exportar GPX"))}</button>`;
-  h += `<span class="small">${esc(T("O arquivo leva só o trecho verde. A trilha em si fica só neste celular."))}</span>`;
+  h += `<span class="small">${esc(T("O arquivo vai para Downloads › RadLog e leva só o trecho verde."))}</span>`;
   h += `<button class="btn ghost danger" id="tkdDel">${esc(T("Apagar trilha"))}</button>`;
   return h;
 }
@@ -762,7 +762,15 @@ function bindTrilhaDet() {
   const s = v.sum;
   q("tkdAuto", async () => { try { tk.det.sum = await call("SetTrackCut", s.id, 0, 0); } catch (e) { toast(errText(e)); } tkRedraw(); });
   q("tkdGpx", async () => {
-    try { const f = await call("ExportTrack", s.id, "gpx"); await nat("share", JSON.stringify(f)); } catch (e) { toast(errText(e)); }
+    // 3.7.2 (ACE): salva direto em Downloads/RadLog; compartilhar fica no aviso
+    let f;
+    try { f = await call("ExportTrack", s.id, "gpx"); } catch (e) { toast(errText(e)); return; }
+    try {
+      const r = await nat("saveDownload", JSON.stringify(f));
+      toast(T("Salvo em Downloads › RadLog: {0}", (r && r.name) || f.name), T("Compartilhar"), () => nat("share", JSON.stringify(f)).catch((e) => toast(errText(e))));
+    } catch (e) {
+      toast(T("Não deu para salvar em Downloads: {0}", T(errText(e))), T("Compartilhar"), () => nat("share", JSON.stringify(f)).catch((e2) => toast(errText(e2))));
+    }
   });
   q("tkdDel", () => {
     sheet(`<h3>${esc(T("Apagar esta trilha?"))}</h3><p class="small">${esc(T("Não dá para desfazer."))}</p><div class="acts"><button class="btn sm" onclick="closeSheet()">${esc(T("Cancelar"))}</button><button class="btn sm stop" id="tkdDelOk">${esc(T("Apagar"))}</button></div>`);
@@ -2624,6 +2632,7 @@ const mock = (() => {
         case "perms": return ok(scene === "primeira" ? { bluetooth: true, btOn: true, notifications: false, battery: false } : { bluetooth: true, notifications: true, battery: true, btOn: true, location: scene !== "sem-gps" });
         case "isPaired": return ok(scene !== "primeira" && scene !== "busca");
         case "alarm": return ok({ sev: lvl === "alarme" ? "alarme" : null, quiet: false });
+        case "saveDownload": return ok({ name: JSON.parse(a || "{}").name, dir: "Download/RadLog" });
         case "info": return ok({ app: "3.0.0-alpha.1", model: "Galaxy Z Flip6", android: "17" });
         default: return ok(true);
       }

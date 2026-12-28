@@ -240,6 +240,34 @@ class MainActivity : Activity() {
                         startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")))
                         ok(true)
                     }
+                    "saveDownload" -> { // arg: {"name","mime","data"}; grava em Downloads/RadLog (sem permissão: MediaStore)
+                        pool.execute {
+                            val out = try {
+                                val o = JSONObject(arg)
+                                val name = o.getString("name").replace(Regex("[^A-Za-z0-9._-]"), "_")
+                                val cv = android.content.ContentValues().apply {
+                                    put(android.provider.MediaStore.Downloads.DISPLAY_NAME, name)
+                                    // octet-stream: o Android não troca a extensão (.gpx)
+                                    put(android.provider.MediaStore.Downloads.MIME_TYPE, "application/octet-stream")
+                                    put(android.provider.MediaStore.Downloads.RELATIVE_PATH, android.os.Environment.DIRECTORY_DOWNLOADS + "/RadLog")
+                                    put(android.provider.MediaStore.Downloads.IS_PENDING, 1)
+                                }
+                                val cr = contentResolver
+                                val uri = cr.insert(android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI, cv) ?: throw Exception("não deu para criar o arquivo em Downloads")
+                                try {
+                                    cr.openOutputStream(uri)?.use { it.write(o.getString("data").toByteArray()) } ?: throw Exception("não deu para gravar em Downloads")
+                                } catch (e: Exception) { cr.delete(uri, null, null); throw e }
+                                cr.update(uri, android.content.ContentValues().apply { put(android.provider.MediaStore.Downloads.IS_PENDING, 0) }, null, null)
+                                // o nome final (o Android acrescenta "(1)" se já existe)
+                                var saved = name
+                                cr.query(uri, arrayOf(android.provider.MediaStore.Downloads.DISPLAY_NAME), null, null, null)?.use { c -> if (c.moveToFirst()) saved = c.getString(0) ?: name }
+                                JSONObject().put("r", JSONObject().put("name", saved).put("dir", android.os.Environment.DIRECTORY_DOWNLOADS + "/RadLog")).toString()
+                            } catch (e: Exception) {
+                                JSONObject().put("e", e.message ?: e.toString()).toString()
+                            }
+                            done(id, out)
+                        }
+                    }
                     "share" -> try { // arg: {"name","mime","data"}; o arquivo sai pelo "compartilhar"
                         val o = JSONObject(arg)
                         val dir = java.io.File(cacheDir, "compartilhar").apply { mkdirs(); listFiles()?.forEach { it.delete() } }
