@@ -1,0 +1,201 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- widget médio (4x2, 3.7.0): o do pequeno, mais as últimas 6 h (imagem
+     desenhada pelo app), a dose de hoje e o "Saí de casa"/"Voltei" (pede um
+     segundo toque). Tocar fora do botão abre o app. Preenchido pelo Widgets.kt. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/w_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/bg_w_seguro"
+    android:theme="@android:style/Theme.DeviceDefault">
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical"
+        android:paddingStart="15dp"
+        android:paddingTop="14dp"
+        android:paddingEnd="15dp"
+        android:paddingBottom="13dp">
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+            <ImageView
+                android:id="@+id/w_sym"
+                android:layout_width="12dp"
+                android:layout_height="12dp"
+                android:src="@drawable/w_sym_seguro"
+                android:tint="#6EE7A0"
+                android:importantForAccessibility="no" />
+            <TextView
+                android:id="@+id/w_lv"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:layout_marginStart="6dp"
+                android:fontFamily="sans-serif-medium"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:text="@string/lv_safe"
+                android:textColor="#6EE7A0"
+                android:textSize="13sp" />
+            <ImageView
+                android:id="@+id/w_bat_ic"
+                android:layout_width="18dp"
+                android:layout_height="10dp"
+                android:src="@drawable/w_ic_battery"
+                android:importantForAccessibility="no" />
+            <TextView
+                android:id="@+id/w_bat"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="4dp"
+                android:fontFamily="monospace"
+                android:text="82%"
+                android:textColor="#A3ADB4"
+                android:textSize="12sp" />
+        </LinearLayout>
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:orientation="horizontal">
+            <LinearLayout
+                android:layout_width="118dp"
+                android:layout_height="match_parent"
+                android:gravity="bottom"
+                android:orientation="vertical">
+            <TextView
+                android:id="@+id/w_num"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:fontFamily="sans-serif-medium"
+                android:includeFontPadding="false"
+                android:maxLines="2"
+                android:text="0,12"
+                android:textColor="#E7ECEF"
+                android:textSize="40sp" />
+            <TextView
+                android:id="@+id/w_unit"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:text="µSv/h"
+                android:textColor="#A3ADB4"
+                android:textSize="13sp" />
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+                <ImageView
+                    android:id="@+id/w_dot"
+                    android:layout_width="7dp"
+                    android:layout_height="7dp"
+                    android:layout_marginEnd="6dp"
+                    android:src="@drawable/w_dot"
+                    android:tint="#6EE7A0"
+                    android:importantForAccessibility="no" />
+                <ImageView
+                    android:id="@+id/w_away_ic"
+                    android:layout_width="13dp"
+                    android:layout_height="13dp"
+                    android:layout_marginEnd="5dp"
+                    android:src="@drawable/w_ic_away"
+                    android:visibility="gone"
+                    android:importantForAccessibility="no" />
+                <TextView
+                    android:id="@+id/w_status"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:maxLines="1"
+                    android:ellipsize="end"
+                    android:text="@string/w_live"
+                    android:textColor="#A3ADB4"
+                    android:textSize="12sp" />
+            </LinearLayout>
+            </LinearLayout>
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:layout_marginStart="12dp"
+                android:orientation="vertical">
+                <TextView
+                    android:id="@+id/w_span"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:fontFamily="monospace"
+                    android:gravity="end"
+                    android:text="@string/w_6h"
+                    android:textColor="#8C969E"
+                    android:textSize="11sp" />
+                <ImageView
+                    android:id="@+id/w_chart"
+                    android:layout_width="match_parent"
+                    android:layout_height="0dp"
+                    android:layout_weight="1"
+                    android:scaleType="fitXY"
+                    android:importantForAccessibility="no" />
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:orientation="vertical">
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:id="@+id/w_today_l"
+                            android:text="@string/w_today"
+                            android:textColor="#A3ADB4"
+                            android:textSize="12sp" />
+                        <TextView
+                            android:id="@+id/w_dose"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:fontFamily="sans-serif-medium"
+                            android:maxLines="1"
+                            android:text="1,42 µSv"
+                            android:textColor="#E7ECEF"
+                            android:textSize="14sp" />
+                    </LinearLayout>
+                    <LinearLayout
+                        android:id="@+id/w_btn"
+                        android:layout_width="wrap_content"
+                        android:layout_height="34dp"
+                        android:background="@drawable/w_pill"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal"
+                        android:paddingStart="11dp"
+                        android:paddingEnd="12dp">
+                        <ImageView
+                            android:id="@+id/w_btn_ic"
+                            android:layout_width="15dp"
+                            android:layout_height="15dp"
+                            android:layout_marginEnd="6dp"
+                            android:src="@drawable/w_ic_out"
+                            android:importantForAccessibility="no" />
+                        <TextView
+                            android:id="@+id/w_btn_txt"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:fontFamily="sans-serif-medium"
+                            android:maxLines="1"
+                            android:text="@string/w_out"
+                            android:textColor="#E7ECEF"
+                            android:textSize="13sp" />
+                    </LinearLayout>
+                </LinearLayout>
+            </LinearLayout>
+        </LinearLayout>
+    </LinearLayout>
+</FrameLayout>

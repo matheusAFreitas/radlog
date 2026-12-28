@@ -26,4 +26,22 @@
     <string name="a_lock_text">Afaste-se e procure a fonte.</string>
     <string name="a_silenced">Silenciado</string>
     <string name="act_open">Abrir o RadLog</string>
+    <!-- widgets da tela inicial (3.7.0) -->
+    <string name="w_small_name">RadLog: leitura</string>
+    <string name="w_medium_name">RadLog: leitura e dose</string>
+    <string name="w_small_desc">Taxa do RC102 agora, nível e bateria</string>
+    <string name="w_medium_desc">Taxa, dose de hoje, últimas 6 h e Saí de casa</string>
+    <string name="w_live">ao vivo</string>
+    <string name="w_last">última leitura %1$s</string>
+    <string name="w_noconn">Sem conexão</string>
+    <string name="w_pc">RC102 com o PC</string>
+    <string name="w_pc_sub">o PC está lendo</string>
+    <string name="w_today">Hoje</string>
+    <string name="w_out">Saí de casa</string>
+    <string name="w_back">Voltei</string>
+    <string name="w_again">Toque de novo</string>
+    <string name="w_away">Fora desde %1$s</string>
+    <string name="w_take">Pegar</string>
+    <string name="w_6h">6 h</string>
+    <string name="w_wait">esperando o RC102</string>
 </resources>

@@ -1,5 +1,39 @@
 # Versões
 
+## 3.7.0
+- Celular: widgets para a tela inicial (segure a tela inicial > Widgets >
+  RadLog).
+  - Pequeno (2x2): taxa do RC102 agora, o nível com o símbolo e a bateria.
+    Embaixo, "ao vivo" ou, sem conexão, a hora da última leitura.
+  - Médio (4x2): o mesmo, mais a dose de hoje, as últimas 6 horas e o botão
+    "Saí de casa"/"Voltei". O botão pede um segundo toque em até 4 s
+    ("Toque de novo"), para não marcar sem querer.
+  - Atualiza a cada 30 s, e na hora quando muda o nível, a conexão ou o
+    "fora de casa". Com o RC102 no PC, mostra "RC102 com o PC" e o botão
+    "Pegar".
+  - Fundo escuro translúcido com a cor do nível; segue o idioma do app.
+  - Tocar fora do botão abre o app.
+- Celular em inglês: o nível "Atenção" da notificação agora é "Caution",
+  como no app.
+
+**English**
+- Phone: home screen widgets (touch and hold the home screen > Widgets >
+  RadLog).
+  - Small (2x2): the RC102 rate now, the level with its symbol and the
+    battery. Below, "live" or, with no connection, the time of the last
+    reading.
+  - Medium (4x2): the same, plus today's dose, the last 6 hours and the
+    "I left home"/"I'm back" button. The button asks for a second tap within
+    4 s ("Tap again"), so it isn't marked by accident.
+  - Updates every 30 s, and right away when the level, the connection or
+    "away from home" changes. With the RC102 on the PC, it shows "RC102 with
+    the PC" and a "Take back" button.
+  - Dark translucent background with the level's color; follows the app's
+    language.
+  - Tapping outside the button opens the app.
+- Phone in English: the "Atenção" level in the notification is now
+  "Caution", as in the app.
+
 ## 3.6.2
 - Alerta marcado como falso positivo continua na lista de alertas, no
   celular e no PC, em vez de sumir.
