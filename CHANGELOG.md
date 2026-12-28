@@ -1,5 +1,23 @@
 # Versões
 
+## 3.4.2
+- Celular: três telas que a 3.4.0 deixou tortas.
+  - Primeira vez: o botão Permitir tinha virado um quadradinho com o texto
+    vazando. Voltou ao tamanho certo.
+  - Buscar fonte: a ponta da barra ficava laranja mesmo no fundo normal.
+    Agora a cor diz quantas vezes está acima do fundo: verde até 1,5×,
+    amarela até 3× e laranja daí para cima.
+  - Detalhes do alerta: saiu a borda a mais em volta dos três cartões.
+
+**English**
+- Phone: three screens that 3.4.0 had broken.
+  - First run: the Allow button had shrunk to a small square with its text
+    spilling out. It is back to the right size.
+  - Find source: the end of the bar was orange even at normal background.
+    Now the color tells how many times above background it is: green up to
+    1.5×, yellow up to 3× and orange beyond that.
+  - Alert details: the extra border around the three cards is gone.
+
 ## 3.4.1
 - Fora de casa: ao adicionar um trecho com o RC102 "comigo" (e o GMC-800 em
   casa ou ignorado), a caixinha "eu não estava em casa (saí com o RC102)" saiu.
