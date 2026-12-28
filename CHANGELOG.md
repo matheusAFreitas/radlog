@@ -1,5 +1,20 @@
 # Versões
 
+## 3.4.1
+- Fora de casa: ao adicionar um trecho com o RC102 "comigo" (e o GMC-800 em
+  casa ou ignorado), a caixinha "eu não estava em casa (saí com o RC102)" saiu.
+  Nessa tela, RC102 comigo já quer dizer que você saiu com ele, e o trecho é
+  salvo como saída. Com os dois em casa, a caixinha "esqueci de levar os dois"
+  continua. Trechos antigos salvos sem a marca ficam como estavam.
+
+**English**
+- Away from home: when adding a stretch with the RC102 "with me" (and the
+  GMC-800 at home or ignored), the "I wasn't home (I went out with the
+  RC102)" checkbox is gone. On this screen, RC102 with me already means you
+  went out with it, and the stretch is saved as an outing. With both at home,
+  the "I forgot to take both" checkbox stays. Old stretches saved without the
+  mark stay as they were.
+
 ## 3.4.0
 - Celular: Trilha com GPS, na aba RC102. O caminho por onde você passou
   aparece num mapa com as ruas do OpenStreetMap (sem internet, só o desenho),
