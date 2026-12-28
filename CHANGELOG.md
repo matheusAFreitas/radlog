@@ -1,5 +1,23 @@
 # Versões
 
+## 3.9.0
+- Celular, Trilha: pontos de GPS fraco (precisão pior que 20 m, ou que
+  pulam para fora da rua e voltam, como perto de um túnel) não entram mais
+  na linha, na distância nem nos arquivos. Eles continuam guardados: no mapa
+  aparecem como bolinhas apagadas, e o trecho sem GPS bom vira uma reta
+  tracejada. Vale também para as trilhas já gravadas.
+- Na tela da trilha, a chave "Levar os pontos de GPS fraco" (desligada por
+  padrão) põe esses pontos no GPX e no .rctrk, para quem quiser.
+
+**English**
+- Phone, Track: weak GPS points (accuracy worse than 20 m, or jumping off
+  the road and back, as near a tunnel) no longer go into the line, the
+  distance or the files. They are still kept: on the map they show as faded
+  dots, and the stretch without good GPS becomes a straight dashed line.
+  This also applies to tracks already recorded.
+- On the track screen, the "Include the weak GPS points" switch (off by
+  default) puts those points in the GPX and the .rctrk, if you want them.
+
 ## 3.8.0
 - Celular, Trilha: novo botão "Radiaverse (.rctrk)" ao lado do GPX. Salva
   a trilha no formato do app oficial da Radiacode em Downloads > RadLog,

@@ -582,15 +582,18 @@ function mapDraw(el, m, o) {
   for (const k in have) if (!want[k]) have[k].remove();
   // trilha
   const P = (p) => [mX(p.lon, m.z) - x0, mY(p.lat, m.z) - y0];
-  const s = o.sum || {}, pts = o.pts;
+  const s = o.sum || {}, all = o.pts, pts = all.filter((p) => !p.weak);
   let g = "";
+  // 3.9.0: GPS fraco vira bolinha apagada, fora da linha
+  for (const p of all) if (p.weak) { const [x, y] = P(p); g += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="3.5" fill="none" stroke="#6B747C" stroke-width="1.5"/>`; }
   for (let i = 1; i < pts.length; i++) {
     const a = pts[i - 1], b = pts[i];
     if (b.t - a.t > 5 * 60e3) continue; // lacuna grande (sem GPS): não liga
     const [x1, y1] = P(a), [x2, y2] = P(b);
     const out = o.cut && (a.t < o.cut[0] || b.t > o.cut[1]);
     const v = Math.max(a.usv || 0, b.usv || 0);
-    g += out ? `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="#8C969E" stroke-width="4" stroke-dasharray="5 6" stroke-linecap="round"/>`
+    const gap = b.t - a.t > 20e3; // pulou pontos fracos ou ficou sem GPS: reta tracejada, sem inventar rota
+    g += out || gap ? `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="#8C969E" stroke-width="${out ? 4 : 3}" stroke-dasharray="5 6" stroke-linecap="round"/>`
       : `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="${tkColor(v, s.avg, s.peak)}" stroke-width="6" stroke-linecap="round"/>`;
   }
   if (pts.length) {
@@ -752,6 +755,9 @@ function trilhaDet() {
     + `<div><div class="k">${esc(T("Média"))}</div><div class="v">${s.avg > 0 ? esc(usv(s.avg)) : "—"}</div><div class="d">µSv/h</div></div>`
     + `<div><div class="k">${esc(T("Dose"))}</div><div class="v">${esc(fmt(s.dose || 0, (s.dose || 0) < 1 ? 2 : 1))}</div><div class="d">µSv</div></div></div>`;
   h += `<div style="display:flex;gap:8px"><button class="btn" style="flex:1" id="tkdGpx">GPX</button><button class="btn" style="flex:1" id="tkdRc">Radiaverse (.rctrk)</button></div>`;
+  // 3.9.0 (ACE): GPS fraco fica fora da linha e dos arquivos; a chave leva junto
+  const nWeak = v.pts.filter((p) => p.weak && p.t >= s.cutFrom && p.t <= s.cutTo).length;
+  if (nWeak) h += `<div class="list"><button class="li" id="tkdWeak" aria-pressed="${!!tk.weakExp}"><span class="t">${esc(T("Levar os pontos de GPS fraco ({0})", nWeak))}</span><span class="s">${esc(T("Posição imprecisa (túnel, prédios). No mapa são as bolinhas apagadas."))}</span><span class="sw ${tk.weakExp ? "on" : ""}"></span></button></div>`;
   h += `<span class="small">${esc(T("Os dois vão para Downloads › RadLog e levam só o trecho verde. O .rctrk é o formato do app oficial: suba em radiaverse.com."))}</span>`;
   h += `<button class="btn ghost danger" id="tkdDel">${esc(T("Apagar trilha"))}</button>`;
   return h;
@@ -765,7 +771,7 @@ function bindTrilhaDet() {
   // 3.8.0: o mesmo para o .rctrk (app oficial), que sobe no Radiaverse
   const exp = async (fmt) => {
     let f;
-    try { f = await call("ExportTrack", s.id, fmt); } catch (e) { toast(errText(e)); return; }
+    try { f = await call("ExportTrack", s.id, fmt, !!tk.weakExp); } catch (e) { toast(errText(e)); return; }
     const share = () => nat("share", JSON.stringify(f)).catch((e) => toast(errText(e)));
     try {
       const r = await nat("saveDownload", JSON.stringify(f));
@@ -776,6 +782,7 @@ function bindTrilhaDet() {
   };
   q("tkdGpx", () => exp("gpx"));
   q("tkdRc", () => exp("rctrk"));
+  q("tkdWeak", () => { tk.weakExp = !tk.weakExp; const b = $("tkdWeak"); b.setAttribute("aria-pressed", tk.weakExp); b.querySelector(".sw").classList.toggle("on", tk.weakExp); });
   q("tkdDel", () => {
     sheet(`<h3>${esc(T("Apagar esta trilha?"))}</h3><p class="small">${esc(T("Não dá para desfazer."))}</p><div class="acts"><button class="btn sm" onclick="closeSheet()">${esc(T("Cancelar"))}</button><button class="btn sm stop" id="tkdDelOk">${esc(T("Apagar"))}</button></div>`);
     $("tkdDelOk").onclick = async () => { closeSheet(); try { await call("DeleteTrack", s.id); tkDetClose(); } catch (e) { toast(errText(e)); } };
@@ -2508,6 +2515,8 @@ const mock = (() => {
         const f = (i / Math.max(1, n - 1)) * (P.length - 1), k = Math.min(P.length - 2, Math.floor(f)), u = f - k;
         const hot = Math.exp(-(((i / n) - 0.62) ** 2) / 0.002);
         pts.push({ t: t0 + i * 6000, lat: P[k][0] + (P[k + 1][0] - P[k][0]) * u, lon: P[k][1] + (P[k + 1][1] - P[k][1]) * u, acc: 5, usv: i % 40 === 17 ? 0 : 0.105 + 0.01 * Math.sin(i / 7) + 0.3 * hot, cps: 12 });
+        // 3.9.0: um trecho com GPS fraco (pulando pra fora da rua) na trilha salva
+        if (n > 600 && i / n > 0.33 && i / n < 0.37) { const p = pts[pts.length - 1]; if (i % 3) { pts.pop(); continue; } p.weak = true; p.acc = 35; p.lat += 0.0009 * Math.sin(i * 2.3); p.lon += 0.0012 * Math.cos(i * 1.7); }
       }
       return { id: t0, start: t0, end: 0, auto, cutFrom: 0, cutTo: 0, pts, marks: n > 120 ? [{ n: 1, t: pts[110].t, lat: pts[110].lat, lon: pts[110].lon }] : [] };
     },
