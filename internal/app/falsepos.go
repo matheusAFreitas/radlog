@@ -15,6 +15,12 @@ import (
 
 // ---------- falso positivo (3.1.2) ----------
 //
+// 3.6.2 (ACE, 21/12): o alerta marcado continua na lista, com o ícone vazado
+// e a etiqueta "falso positivo", e abre o detalhe com "Desfazer". Ele segue
+// fora de a.events (e por isso fora da dose, dos picos, das contas e do PDF):
+// a lista e o detalhe montam a linha pelas linhas guardadas na marca
+// (GetFalsePosAlerts, fpEventLocked), com id negativo.
+//
 // O ACE pediu um botão para o alerta que não foi radiação (19/12: Perigo de
 // 143 µSv/h do RC102, uma leitura torta do Bluetooth). Marcar:
 //   - tira o alerta (e os outros do mesmo episódio) da lista, das contas e do
@@ -172,6 +178,59 @@ func (a *App) GetFalsePositives() []FalsePos {
 			}
 			out = append(out, c)
 		}
+	}
+	return out
+}
+
+// fpEventID é o id (negativo, fixo) do alerta guardado na marca: não bate com
+// os ids da lista de eventos, que são positivos.
+func fpEventID(e Event) int64 {
+	id := e.Time * 2
+	if e.Device == devRC {
+		id++
+	}
+	return -id
+}
+
+// fpEventsLocked são os alertas das marcas ligadas, prontos para a tela.
+func (a *App) fpEventsLocked() []Event {
+	a.fpLoadLocked()
+	var out []Event
+	for _, f := range a.fpListLocked() {
+		if !f.On {
+			continue
+		}
+		for _, r := range f.Alerts {
+			e, ok := parseEventRow(r)
+			if !ok || e.Kind != kindAlert {
+				continue
+			}
+			e.ID, e.FP, e.FPAt = fpEventID(e), f.ID, f.T
+			out = append(out, e)
+		}
+	}
+	return out
+}
+
+// fpEventLocked acha o alerta guardado numa marca pelo id negativo.
+func (a *App) fpEventLocked(id int64) *Event {
+	for _, e := range a.fpEventsLocked() {
+		if e.ID == id {
+			return &e
+		}
+	}
+	return nil
+}
+
+// GetFalsePosAlerts são os alertas marcados como falso positivo, para a lista
+// de alertas mostrar vazados (3.6.2). Não entram em conta nenhuma.
+func (a *App) GetFalsePosAlerts() []Event {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	out := []Event{}
+	for _, e := range a.fpEventsLocked() {
+		a.evUSvLocked(&e)
+		out = append(out, e)
 	}
 	return out
 }

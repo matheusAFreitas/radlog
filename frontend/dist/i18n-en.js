@@ -5219,7 +5219,19 @@ const I18N_EN = {
 "o fim do trecho tem que vir depois do começo": "the end of the part has to come after the start",
 "o trecho que sai do celular ficou vazio: diminua o corte": "the part that leaves the phone is empty: reduce the cut",
 "pare a trilha antes de apagar": "stop the track before deleting",
-"trilha não encontrada": "track not found"
+"trilha não encontrada": "track not found",
+"falso positivo": "false positive",
+"Marcado como falso positivo: fica fora da dose, dos picos, das contas e do PDF": "Marked as a false positive: left out of the dose, the peaks, the counts and the PDF",
+"+ 1 falso positivo": "+ 1 false positive",
+"Desfazer falso positivo": "Undo false positive",
+"O alerta volta a contar, aqui e no celular": "The alert counts again, here and on the phone",
+"Marcado como falso positivo.": "Marked as a false positive.",
+"Leitura errada do aparelho, não radiação. Fica de fora da dose, dos picos, da contagem de alertas e do PDF.": "A bad reading from the device, not radiation. It's left out of the dose, the peaks, the alert count and the PDF.",
+"Dá para desfazer no próprio alerta ou em Configurações › Níveis e alarmes › Falsos positivos.": "You can undo it on the alert itself or in Settings › Levels and alarms › False positives.",
+"O alerta continua na lista, vazado, e saiu das contas aqui e no celular.": "The alert stays on the list, hollow, and left the counts here and on the phone.",
+"O alerta voltou a contar.": "The alert counts again.",
+"O alerta volta a contar aqui e no celular, e o minuto volta como estava.": "The alert counts again here and on the phone, and the minute goes back to how it was.",
+"Alertas marcados como leitura errada do aparelho. Continuam na lista de alertas, vazados, mas ficam fora das contas e do PDF, aqui e no celular.": "Alerts marked as a bad reading from the device. They stay on the alert list, hollow, but are left out of the counts and the PDF, here and on the phone."
 },
 "patterns": [
 [
@@ -6109,6 +6121,16 @@ const I18N_EN = {
 " menos que o inverso do quadrado (",
 " contra ",
 "): o objeto deve ser espalhado, então a distância segura é só aproximada."
+]
+],
+[
+"O alerta de ",
+"^O alerta de ((?:(?! · ).)+?) das ((?:(?! · ).)+?) \\(((?:(?! · ).)+?)\\) continua na lista, vazado, mas sai da dose, dos picos, das contas e do PDF, aqui e no celular\\.$",
+"The ${1} alert at ${2} (${3}) stays on the list, hollow, but leaves the dose, the peaks, the counts and the PDF, here and on the phone.",
+[
+"O alerta de ",
+" das ",
+") continua na lista, vazado, mas sai da dose, dos picos, das contas e do PDF, aqui e no celular."
 ]
 ],
 [
@@ -13986,6 +14008,14 @@ const I18N_EN = {
 ]
 ],
 [
+"Marcado como falso positivo em ",
+"^Marcado como falso positivo em ((?:(?! · ).)+?)\\.$",
+"Marked as a false positive on ${1}.",
+[
+"Marcado como falso positivo em "
+]
+],
+[
 "sem acesso ao serviço de clima: ",
 "^sem acesso ao serviço de clima: ((?:(?! · ).)+?)$",
 "no access to the weather service: ${1}",
@@ -18631,6 +18661,14 @@ const I18N_EN = {
 [
 "clima: falhou (",
 "): "
+]
+],
+[
+"+ ",
+"^\\+ ((?:(?! · ).)+?) falsos positivos$",
+"+ ${1} false positives",
+[
+" falsos positivos"
 ]
 ],
 [

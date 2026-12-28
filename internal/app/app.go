@@ -211,6 +211,10 @@ type Event struct {
 	PeakUSv float64 `json:"peakUSv,omitempty"`
 	// µSv/h por CPM na hora do alerta (converte os textos antigos em CPM)
 	USvPerCPM float64 `json:"usvPerCPM,omitempty"`
+	// alerta marcado como falso positivo (3.6.2): a marca e quando foi feita.
+	// Só nos que GetFalsePosAlerts manda para a lista; não vai pro CSV.
+	FP   string `json:"fp,omitempty"`
+	FPAt int64  `json:"fpAt,omitempty"`
 }
 
 const (

@@ -28,6 +28,7 @@ var MobileMethods = []string{
 	"GetChart",
 	"GetCloud",
 	"GetEvents",
+	"GetFalsePosAlerts",
 	"GetFalsePositives",
 	"GetLogs",
 	"GetMeasure",

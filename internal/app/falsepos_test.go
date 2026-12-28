@@ -178,3 +178,44 @@ func TestFalsePositiveGMC(t *testing.T) {
 		t.Fatal("voltou depois de reabrir")
 	}
 }
+
+// 3.6.2: o alerta marcado continua aparecendo (GetFalsePosAlerts, com id
+// negativo e a marca) e abre o detalhe, mas segue fora da lista de eventos
+func TestFalsePositiveStaysListed(t *testing.T) {
+	a, _ := testApp(t)
+	m := time.Now().Add(-5 * time.Hour).Truncate(time.Minute)
+	ev, _ := fpSetup(t, a, m)
+	if l := a.GetFalsePosAlerts(); len(l) != 0 {
+		t.Fatalf("falso positivo antes de marcar: %+v", l)
+	}
+	fp, err := a.MarkFalsePositive(ev.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if fpAlerts(a) != 0 {
+		t.Fatal("o alerta continua nas contas")
+	}
+	l := a.GetFalsePosAlerts()
+	if len(l) != 1 || l[0].ID >= 0 || l[0].FP != fp.ID || l[0].FPAt == 0 || l[0].Peak != 143.1 || l[0].Level != "perigo" || l[0].Time != ev.Time {
+		t.Fatalf("lista: %+v", l)
+	}
+	if l2 := a.GetFalsePosAlerts(); l2[0].ID != l[0].ID {
+		t.Fatal("id mudou entre chamadas")
+	}
+	d, err := a.GetAlertDetail(l[0].ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if d.Event.FP != fp.ID || len(d.Seconds) == 0 {
+		t.Fatalf("detalhe: fp %q, %d segundos", d.Event.FP, len(d.Seconds))
+	}
+	if _, err := a.GetAlertDetail(l[0].ID - 2); err == nil {
+		t.Fatal("detalhe de id que não existe")
+	}
+	if err := a.UnmarkFalsePositive(fp.ID); err != nil {
+		t.Fatal(err)
+	}
+	if l := a.GetFalsePosAlerts(); len(l) != 0 || fpAlerts(a) != 1 {
+		t.Fatalf("desfazer: %d na lista de falsos, %d alertas", len(l), fpAlerts(a))
+	}
+}

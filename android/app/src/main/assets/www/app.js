@@ -117,7 +117,7 @@ function view() {
   if (!state.paired) return null;
   if (state.tab === "alertas" && state.alertView && ad.ev) {
     const lv = lvlOf(ad.ev);
-    return { html: `<svg viewBox="0 0 16 16" fill="${COL[lv]}" aria-hidden="true">${SH[lv]}</svg>${esc(LBL()[lv])} · ${ad.ev.device === "radiacode" ? "RC102" : "GMC-800"}`, back: adClose };
+    return { html: `${ad.ev.fp ? shHollow(lv) : `<svg viewBox="0 0 16 16" fill="${COL[lv]}" aria-hidden="true">${SH[lv]}</svg>`}${esc(LBL()[lv])} · ${ad.ev.device === "radiacode" ? "RC102" : "GMC-800"}`, back: adClose };
   }
   if (state.tab !== "rc102") return null;
   switch (state.rcView) {
@@ -1590,13 +1590,13 @@ function episodes(list) {
   for (const e of asc) {
     const end = e.active ? now : (e.end || e.time);
     const gap = cur && cur.endReason && cur.endReason !== "app fechado" ? 15 * 60e3 : 60e3;
-    if (cur && !!e.demo === cur.demo && !!e.retro === cur.retro && (e.device || "") === cur.device && e.time <= cur.until + gap) {
+    if (cur && !!e.demo === cur.demo && !!e.retro === cur.retro && (e.device || "") === cur.device && (e.fp || "") === cur.fp && e.time <= cur.until + gap) {
       cur.ms.push(e);
       if (end >= cur.until) cur.endReason = e.endReason || "";
       cur.until = Math.max(cur.until, end);
       continue;
     }
-    cur = { ms: [e], until: end, demo: !!e.demo, retro: !!e.retro, device: e.device || "", endReason: e.endReason || "" };
+    cur = { ms: [e], until: end, demo: !!e.demo, retro: !!e.retro, device: e.device || "", fp: e.fp || "", endReason: e.endReason || "" };
     eps.push(cur);
   }
   return eps.map((g) => {
@@ -1625,13 +1625,24 @@ function alDay(ms) {
   if (d.toDateString() === t.toDateString()) return T("Ontem");
   return ddmm(ms);
 }
+// 3.6.2 (ACE, 21/12): o alerta marcado como falso positivo continua na lista,
+// com o ícone vazado e a etiqueta "falso positivo" (vem à parte, por
+// GetFalsePosAlerts, e não entra em conta nenhuma)
+const SH_HOLLOW = {
+  atencao: '<path d="M8 1.9 14.6 14H1.4Z"/>',
+  alarme: '<path d="M8 1.3 14.7 8 8 14.7 1.3 8Z"/>',
+  perigo: '<path d="M5.2 1.5h5.6l3.7 3.7v5.6l-3.7 3.7H5.2l-3.7-3.7V5.2Z"/>',
+};
+const shHollow = (lv) => `<svg viewBox="0 0 16 16" fill="none" stroke="${COL[lv]}" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true">${SH_HOLLOW[lv]}</svg>`;
+const fpTag = () => `<span class="fpTag">${esc(T("falso positivo"))}</span>`;
 function alRow(e) {
   const lv = lvlOf(e);
   const peak = e.device === "radiacode" ? e.peak : e.peakUSv;
   const dur = e.end ? Math.max(1, Math.round((e.end - e.time) / 60000)) : 0;
   const hr = e.active ? hhmm(e.time) + "–" : e.end ? hhmm(e.time) + "–" + hhmm(e.end) : hhmm(e.time);
-  const sub = [peak ? T("pico {0} µSv/h", usv(peak)) : "", dur && !e.active ? T("{0} min", dur) : "", e.endReason ? T(e.endReason) : ""].filter(Boolean).join(" · ");
-  return `<button class="ev" data-al="${esc(e.id)}"><svg viewBox="0 0 16 16" fill="${COL[lv]}">${SH[lv]}</svg><span class="t">${esc(LBL()[lv])} · ${AL_DEV[alDev(e)]}${e.active ? ` <span class="live" style="color:${COL[lv]};border-color:${COL[lv]}">${esc(T("agora"))}</span>` : ""}</span><span class="r">${hr}</span>`
+  const sub = [peak ? T("pico {0} µSv/h", usv(peak)) : "", dur && !e.active ? T("{0} min", dur) : "", e.endReason ? T(e.endReason) : "", e.fp ? T("fora das contas") : ""].filter(Boolean).join(" · ");
+  const ico = e.fp ? shHollow(lv) : `<svg viewBox="0 0 16 16" fill="${COL[lv]}">${SH[lv]}</svg>`;
+  return `<button class="ev${e.fp ? " fp" : ""}" data-al="${esc(e.id)}">${ico}<span class="t">${esc(LBL()[lv])} · ${AL_DEV[alDev(e)]}${e.fp ? " " + fpTag() : ""}${e.active ? ` <span class="live" style="color:${COL[lv]};border-color:${COL[lv]}">${esc(T("agora"))}</span>` : ""}</span><span class="r">${hr}</span>`
     + `<span class="s">${esc(sub)}</span></button>`;
 }
 function alertas() {
@@ -1771,7 +1782,11 @@ function alertaDet() {
   const dur = end ? Math.max(1, Math.round((end - e.time) / 60000)) : 0;
   const day = sameDay(e.time, Date.now()) ? T("hoje") : ddmm(e.time);
   const span = e.active ? T("{0} desde {1} · {2} min", day, hhmm(e.time), dur) : end ? T("{0} {1}–{2} · {3} min", day, hhmm(e.time), hhmm(end), dur) : `${day} ${hhmm(e.time)}`;
-  h += `<div class="small mono">${e.active ? `<b style="color:${col}">${esc(T("agora"))}</b> · ` : ""}${esc(span)}</div>`;
+  h += `<div class="small mono">${e.active ? `<b style="color:${col}">${esc(T("agora"))}</b> · ` : ""}${esc(span)}${e.fp ? " " + fpTag() : ""}</div>`;
+  if (e.fp) {
+    h += `<div class="fpBan">${shHollow(lv)}<div><b>${esc(e.fpAt ? T("Marcado como falso positivo em {0}.", ddmm(e.fpAt)) : T("Marcado como falso positivo."))}</b> `
+      + `${esc(T("Leitura errada do aparelho, não radiação. Fica de fora da dose, dos picos, da contagem de alertas e do PDF."))}</div></div>`;
+  }
   if (!d) return h + `<div class="empty">${esc(ad.err || T("carregando…"))}</div>`;
   const de = d.event || e;
   const peakV = rc ? e.peak : e.peakUSv || de.peakUSv || 0;
@@ -1779,7 +1794,7 @@ function alertaDet() {
   const dose = adDose(d, e.time, end || d.end);
   const bg = rc ? ((state.rc && state.rc.stats) || {}).bgUSv : 0;
   h += `<div class="three">`
-    + `<div class="card"><span class="k">${esc(T("Pico"))}</span><span class="v" style="color:${col}">${peakV ? usv(peakV) : "—"}</span><span class="d">${peakV ? esc(peakAt ? T("µSv/h às {0}", hhmm(peakAt)) : "µSv/h") : "&nbsp;"}</span></div>`
+    + `<div class="card"><span class="k">${esc(T("Pico"))}</span><span class="v" style="color:${e.fp ? "#8C969E" : col}">${peakV ? usv(peakV) : "—"}</span><span class="d">${peakV ? esc(peakAt ? T("µSv/h às {0}", hhmm(peakAt)) : "µSv/h") : "&nbsp;"}</span></div>`
     + `<div class="card"><span class="k">${esc(T("Dose no trecho"))}</span><span class="v">${dose != null ? fmt(dose, dose < 0.1 ? 3 : dose < 10 ? 2 : 1) : "—"}</span><span class="d">µSv</span></div>`
     + `<div class="card"><span class="k">${esc(T("Casa"))}</span><span class="v">${bg > 0 ? usv(bg) : "—"}</span><span class="d">${bg > 0 && peakV ? esc(T("µSv/h · pico {0}×", fmt(peakV / bg, peakV / bg < 10 ? 1 : 0))) : "µSv/h"}</span></div>`
     + `</div>`;
@@ -1797,46 +1812,58 @@ function alertaDet() {
   if (ep && ep.alerts > 1) notes.push(T("Faz parte de um episódio de {0} alertas, {1}–{2}.", ep.alerts, hhmm(ep.from), hhmm(ep.to)));
   if (notes.length) h += `<div class="small">${notes.map(esc).join(" ")}</div>`;
   // alerta encerrado: pode ser marcado como falso positivo (3.1.2)
-  if (!e.active && e.end) h += `<button class="btn fpBtn" id="adFp">${esc(T("Falso positivo"))}<span>${esc(T("Leitura errada do aparelho, não radiação"))}</span></button>`;
+  if (e.fp) h += `<button class="btn fpBtn" id="adFp">${esc(T("Desfazer falso positivo"))}<span>${esc(T("O alerta volta a contar, aqui e no PC"))}</span></button>`;
+  else if (!e.active && e.end) h += `<button class="btn fpBtn" id="adFp">${esc(T("Falso positivo"))}<span>${esc(T("Leitura errada do aparelho, não radiação"))}</span></button>`;
   return h;
 }
 
 // ---------------- falso positivo (3.1.2) ----------------
-// o alerta que não foi radiação (leitura torta do aparelho): sai da lista no
-// celular e no PC, e no RC102 o minuto é refeito sem a leitura errada.
-// Desfaz em Ajustes › Falsos positivos.
+// o alerta que não foi radiação (leitura torta do aparelho): sai das contas no
+// celular e no PC (na lista fica vazado desde a 3.6.2), e no RC102 o minuto é
+// refeito sem a leitura errada. Desfaz no próprio alerta ou em Ajustes › Falsos positivos.
 function fpSheet(e) {
   const lv = lvlOf(e), rc = e.device === "radiacode";
   const peak = rc ? e.peak : e.peakUSv;
-  let p = `<p>${esc(T("O alerta de {0} das {1} sai da lista no celular e no PC.", LBL()[lv], hhmm(e.time)))}</p>`;
+  let p = `<p>${esc(T("O alerta de {0} das {1} continua na lista, vazado, mas sai da dose, dos picos, das contas e do PDF, no celular e no PC.", LBL()[lv], hhmm(e.time)))}</p>`;
   if (rc && peak) p += `<p>${esc(T("O minuto {0} é refeito sem a leitura de {1} µSv/h.", hhmm(e.peakAt || e.time), usv(peak)))}</p>`;
-  p += `<p>${esc(T("Dá para desfazer em Ajustes › Falsos positivos."))}</p>`;
+  p += `<p>${esc(T("Dá para desfazer no próprio alerta ou em Ajustes › Falsos positivos."))}</p>`;
   sheet(`<h3>${esc(T("Marcar como falso positivo?"))}</h3>${p}<span class="err" id="fpErr"></span><button class="btn pri" id="fpOk">${esc(T("Marcar"))}</button><button class="btn ghost" onclick="closeSheet()">${esc(T("Cancelar"))}</button>`);
   $("fpOk").onclick = async () => {
     $("fpOk").disabled = true;
     let f;
     try { f = await call("MarkFalsePositive", e.id); } catch (x) { $("fpErr").textContent = errText(x); $("fpOk").disabled = false; return; }
     closeSheet();
-    adClose();
-    await loadEvents();
-    render();
+    await fpReopen((x) => x.fp === f.id);
     toast(T("Marcado como falso positivo"), T("Desfazer"), () => fpUndo(f.id));
   };
 }
 async function fpUndo(id) {
+  const was = state.events.find((x) => x.fp === id);
   try { await call("UnmarkFalsePositive", id); } catch (x) { toast(errText(x)); return; }
-  toast(T("Alerta de volta na lista."));
-  await loadEvents();
+  toast(T("O alerta voltou a contar."));
+  // desfeito: volta a ser um alerta comum (às vezes junto do episódio dele)
+  if (state.alertView) await fpReopen((x) => !x.fp && was && (x.device || "") === (was.device || "") && x.time <= was.time && was.time <= (x.end || x.time));
+  else await loadEvents();
   if (state.tab === "ajustes") await loadFps();
   render();
+}
+// depois de marcar ou desfazer com o detalhe aberto, ele continua no mesmo
+// alerta (que troca de id: o falso positivo tem id negativo)
+async function fpReopen(match) {
+  adClose();
+  await loadEvents();
+  const ev = episodes(state.events.filter((e) => e.kind === "alerta")).find(match);
+  if (ev) adOpen(ev.id);
+  else render();
 }
 async function loadFps() {
   try { state.fps = (await call("GetFalsePositives")) || []; } catch (x) { state.fps = []; }
 }
 function fpUndoSheet(id) {
-  const f = (state.fps || []).find((x) => x.id === id);
-  if (!f) return;
-  sheet(`<h3>${esc(T("Desfazer o falso positivo?"))}</h3><p>${esc(T("O alerta volta para a lista no celular e no PC, e o minuto volta como estava."))}</p><button class="btn pri" id="fpUn">${esc(T("Desfazer"))}</button><button class="btn ghost" onclick="closeSheet()">${esc(T("Cancelar"))}</button>`);
+  if ((state.fps || []).some((x) => x.id === id)) fpUndoAsk(id);
+}
+function fpUndoAsk(id) {
+  sheet(`<h3>${esc(T("Desfazer o falso positivo?"))}</h3><p>${esc(T("O alerta volta a contar no celular e no PC, e o minuto volta como estava."))}</p><button class="btn pri" id="fpUn">${esc(T("Desfazer"))}</button><button class="btn ghost" onclick="closeSheet()">${esc(T("Cancelar"))}</button>`);
   $("fpUn").onclick = () => { closeSheet(); fpUndo(id); };
 }
 
@@ -2247,7 +2274,7 @@ function bind() {
   document.querySelectorAll("[data-dev]").forEach((b) => (b.onclick = () => { state.pick = b.dataset.dev; render(); }));
   document.querySelectorAll("[data-span]").forEach((b) => (b.onclick = () => { state.span = b.dataset.span; loadChart(); }));
   document.querySelectorAll("[data-al]").forEach((b) => (b.onclick = () => adOpen(b.dataset.al)));
-  q("adFp", () => fpSheet(ad.ev));
+  q("adFp", () => (ad.ev.fp ? fpUndoAsk(ad.ev.fp) : fpSheet(ad.ev)));
   document.querySelectorAll("[data-fp]").forEach((b) => (b.onclick = () => fpUndoSheet(b.dataset.fp)));
   q("bScan", doScan);
   q("bPair", doPair);
@@ -2306,6 +2333,8 @@ async function loadChart() {
 async function loadPeriods() { try { state.periods = await call("GetPeriods"); } catch (e) { state.periods = []; } }
 async function loadEvents() {
   try { state.events = (await call("GetEvents", "alerta")) || []; } catch (e) { state.events = []; }
+  // 3.6.2: os falsos positivos entram só na lista (vazados), com id negativo
+  try { state.events = state.events.concat((await call("GetFalsePosAlerts")) || []); } catch (e) { /* versão sem */ }
   if (state.alertView) {
     // o episódio pode trocar de id quando sobe de nível: acha pelo começo
     const eps = episodes(state.events.filter((e) => e.kind === "alerta"));
@@ -2429,7 +2458,9 @@ const mock = (() => {
     offTimes: ["5 s", "10 s", "15 s", "30 s", "2 min", "5 min"], direction: 0, unitSv: true, unitCPM: true,
     energyA0: 5.43, energyA1: 2.351, energyA2: 0.000381, canUndo: true,
   };
-  const fpMock = scene === "falso" ? [{ ids: [], v: { id: "radiacode|1797699219|perigo", on: true, device: "radiacode", level: "perigo", time: now - 4 * 3600e3, end: now - 4 * 3600e3 + 30e3, peak: 143.1, peakUSv: 143.1 } }] : [];
+  // ?cena=falso: o Perigo de 143 µSv/h de 4 h atrás marcado como falso positivo
+  if (scene === "falso") events.push({ id: 4, kind: "alerta", level: "perigo", device: "radiacode", time: now - 4 * 3600e3, end: now - 4 * 3600e3 + 30e3, peak: 143.1, peakAt: now - 4 * 3600e3 + 12e3 });
+  const fpMock = scene === "falso" ? [{ ids: [4], v: { id: "radiacode|1797699219|perigo", on: true, device: "radiacode", level: "perigo", time: now - 4 * 3600e3, end: now - 4 * 3600e3 + 30e3, peak: 143.1, peakUSv: 143.1 } }] : [];
   // trilha de exemplo: uma volta num quarteirão de praça pública (não é lugar de ninguém)
   const tkMock = {
     prefs: { auto: true, cutMin: 10 },
@@ -2499,18 +2530,22 @@ const mock = (() => {
           fpMock.push({ ids: [e.id], v });
           return ok(v);
         }
+        case "GetFalsePosAlerts": return ok(fpMock.flatMap((f) => events.filter((e) => f.ids.includes(e.id)).map((e) => Object.assign({}, e, { id: -e.id, fp: f.v.id, fpAt: f.v.t || now - 3 * 3600e3 }))));
         case "UnmarkFalsePositive": { const i = fpMock.findIndex((f) => f.v.id === arguments[1][0]); if (i >= 0) fpMock.splice(i, 1); return ok(null); }
         case "GetAlertDetail": {
           // leituras de mentira em volta do alerta: fundo, sobe, pico e volta
-          const e = events.find((x) => x.id === arguments[1][0]);
-          if (!e) return Promise.reject(new Error("alerta não encontrado"));
+          const id0 = arguments[1][0], fpm = id0 < 0 && fpMock.find((f) => f.ids.includes(-id0));
+          const e0 = events.find((x) => x.id === Math.abs(id0));
+          if (!e0 || (id0 < 0 && !fpm)) return Promise.reject(new Error("alerta não encontrado"));
+          const e = fpm ? Object.assign({}, e0, { id: id0, fp: fpm.v.id, fpAt: fpm.v.t }) : e0;
           const rcd = e.device === "radiacode", end = e.active ? now : e.end, pad2 = Math.min(Math.max((end - e.time) / 4, 120e3), 1800e3);
           const from = e.time - pad2, to = Math.min(now, end + pad2), pk = rcd ? e.peak : e.peakUSv;
-          const lvl2 = (t) => (t >= e.time && t <= end ? pk * (0.55 + 0.45 * Math.exp(-(((t - e.peakAt) / 50e3) ** 2))) : 0.11);
+          const lvl2 = (t) => (e.level === "perigo" ? (Math.abs(t - e.peakAt) < 1000 ? pk : 0.1) // leitura torta: um ponto só
+            : t >= e.time && t <= end ? pk * (0.55 + 0.45 * Math.exp(-(((t - e.peakAt) / 50e3) ** 2))) : 0.11);
           const seconds = [], minutes = [];
           if (rcd) for (let t = from; t < to; t += 2000) seconds.push({ t, cpm: lvl2(t) * (1 + (r() - 0.5) * 0.15) });
           for (let t = Math.floor(from / 60e3) * 60e3; t < to; t += 60e3) minutes.push({ t, cpm: lvl2(t + 30e3) });
-          return ok({ event: e, from, to, end, seconds, minutes, limit: e.level === "alarme" ? 0.56 : 0.25, detailed: rcd, device: rcd ? "radiacode" : "", unit: rcd ? "" : "usv",
+          return ok({ event: e, from, to, end, seconds, minutes, limit: e.level === "perigo" ? 10 : e.level === "alarme" ? 0.56 : 0.25, detailed: rcd, device: rcd ? "radiacode" : "", unit: rcd ? "" : "usv",
             episode: { from: e.time, to: end, alerts: 1, n: rcd ? seconds.length : minutes.length, min: 0.3, mean: pk * 0.7 } });
         }
         case "GetSettings": return ok(settings);
