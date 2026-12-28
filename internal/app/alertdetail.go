@@ -346,6 +346,9 @@ func (a *App) writeAlertSeconds(e Event, from, to time.Time) {
 func (a *App) GetAlertDetail(id int64) (AlertDetail, error) {
 	a.mu.Lock()
 	ep := a.eventLocked(id)
+	if ep == nil && id < 0 {
+		ep = a.fpEventLocked(id) // falso positivo: fica fora da lista de eventos
+	}
 	if ep == nil || ep.Kind != kindAlert {
 		a.mu.Unlock()
 		return AlertDetail{}, errors.New("alerta não encontrado")

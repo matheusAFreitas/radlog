@@ -740,7 +740,11 @@ const demoRc = () => {
       return v;
     },
     UnmarkFalsePositive: async (id) => { const i = demoFp.findIndex((f) => f.v.id === id); if (i >= 0) demoFp.splice(i, 1); },
+    // 3.6.2: o marcado continua na lista, vazado (id negativo, como no Go)
+    GetFalsePosAlerts: async () => demoFp.flatMap((f) => events.concat(demoAlerts).filter((e) => f.ids.includes(e.id)).map((e) => Object.assign({}, usvEv(e), { id: -e.id, fp: f.v.id, fpAt: f.v.t }))),
     GetAlertDetail: async (id) => {
+      const fpm = id < 0 && demoFp.find((f) => f.ids.includes(-id));
+      if (fpm) { const d = await api.GetAlertDetail(-id); d.event = Object.assign({}, d.event, { id, fp: fpm.v.id, fpAt: fpm.v.t }); return d; }
       const e = events.concat(demoAlerts).find((x) => x.id === id);
       if (!e) throw new Error("alerta não encontrado");
       if (e.device === "radiacode") {

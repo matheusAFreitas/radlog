@@ -77,14 +77,14 @@ function groupEpisodes(list) {
     const end = e.active ? now : (e.end || e.time);
     // desconectou com o alerta aberto e voltou alto em até 15 min: mesmo episódio (2.5)
     const gap = cur && cur.endReason && cur.endReason !== "app fechado" ? 15 * 60e3 : 60e3;
-    if (cur && !!e.demo === cur.demo && !!e.retro === cur.retro && (e.device || "") === cur.device && e.time <= cur.until + gap) {
+    if (cur && !!e.demo === cur.demo && !!e.retro === cur.retro && (e.device || "") === cur.device && (e.fp || "") === cur.fp && e.time <= cur.until + gap) {
       cur.members.push(e);
       if (cur.endReason && e.time > cur.until + 60e3) cur.breaks.push({ from: cur.until, to: e.time, reason: cur.endReason });
       if (end >= cur.until) cur.endReason = e.endReason || "";
       cur.until = Math.max(cur.until, end);
       continue;
     }
-    cur = { members: [e], until: end, demo: !!e.demo, retro: !!e.retro, device: e.device || "", endReason: e.endReason || "", breaks: [] };
+    cur = { members: [e], until: end, demo: !!e.demo, retro: !!e.retro, device: e.device || "", fp: e.fp || "", endReason: e.endReason || "", breaks: [] };
     eps.push(cur);
   }
   return eps.map((g) => {
@@ -114,7 +114,7 @@ function alertLi(e, other) {
   const li = document.createElement("li");
   const d = document.createElement("span");
   d.className = "dot-a";
-  d.innerHTML = lvIcon({ perigo: "perigo", alarme: "alarme" }[lvlCls(e)] || "atencao", 12);
+  d.innerHTML = (e.fp ? lvIconHollow : lvIcon)({ perigo: "perigo", alarme: "alarme" }[lvlCls(e)] || "atencao", 12);
   const t = document.createElement("time");
   t.className = "mono";
   t.dateTime = new Date(e.time).toISOString();
@@ -153,7 +153,13 @@ function alertLi(e, other) {
     tag.title = "Achado no histórico baixado do contador";
     sub.appendChild(tag);
   }
-  if (other) {
+  if (e.fp) {
+    const tag = document.createElement("span");
+    tag.className = "tag-retro tag-fp";
+    tag.textContent = "falso positivo";
+    tag.title = "Marcado como falso positivo: fica fora da dose, dos picos, das contas e do PDF";
+    sub.appendChild(tag);
+  } else if (other) {
     const tag = document.createElement("span");
     tag.className = "al-other-tag";
     tag.textContent = isRcEv(e) ? "do RC102 · o GMC-800 confirmou" : "do GMC-800 · o RC102 confirmou";
@@ -165,6 +171,7 @@ function alertLi(e, other) {
   box.appendChild(sub);
   li.append(d, t, box);
   if (other) li.classList.add("other");
+  if (e.fp) li.classList.add("fp");
   return li;
 }
 
@@ -219,7 +226,7 @@ let alCxBusy = false;
 async function alCxFetch(eps, all, dv) {
   if (alCxBusy || !api.GetCrossChecks) return;
   const otherDev = (e) => (dv === "radiacode" ? !isRcEv(e) : isRcEv(e));
-  const need = eps.filter((e) => otherDev(e) && !e.retro && !e.active && !(e.demo && hasGo) && !AL_CX_OK.has(e.id));
+  const need = eps.filter((e) => otherDev(e) && !e.fp && !e.retro && !e.active && !(e.demo && hasGo) && !AL_CX_OK.has(e.id));
   if (!need.length) return;
   alCxBusy = true;
   let res = [];
@@ -240,7 +247,34 @@ function alPlaceDetail() {
 }
 if (AL_NARROW && AL_NARROW.addEventListener) AL_NARROW.addEventListener("change", alPlaceDetail);
 
-function renderAlertHistory(all) {
+// 3.6.2 (ACE, 21/12): o alerta marcado como falso positivo continua na lista,
+// com o ícone vazado e a etiqueta "falso positivo". Vem à parte
+// (GetFalsePosAlerts, id negativo): não entra em conta nenhuma.
+const LV_HOLLOW = {
+  atencao: '<path d="M8 1.9 14.6 14H1.4Z"/>',
+  alarme: '<path d="M8 1.3 14.7 8 8 14.7 1.3 8Z"/>',
+  perigo: '<path d="M5.2 1.5h5.6l3.7 3.7v5.6l-3.7 3.7H5.2l-3.7-3.7V5.2Z"/><path d="M4.6 8h6.8"/>',
+};
+function lvIconHollow(level, size = 12) {
+  return `<svg class="lv-ico ${level}" width="${size}" height="${size}" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true">${LV_HOLLOW[level] || LV_HOLLOW.atencao}</svg>`;
+}
+let fpAlSeq = 0;
+async function fpAlertsSync() {
+  if (!api.GetFalsePosAlerts) return;
+  const my = ++fpAlSeq;
+  let l = [];
+  try { l = (await api.GetFalsePosAlerts()) || []; } catch (x) { l = []; }
+  if (my !== fpAlSeq) return;
+  const k = JSON.stringify(l.map((e) => [e.id, e.fp]));
+  if (k === state.fpAlertsKey) return;
+  state.fpAlerts = l;
+  state.fpAlertsKey = k;
+  if (state.view === "alertas" && state.alertAll) renderAlertHistory(state.alertAll, true);
+}
+
+function renderAlertHistory(all, fpFresh) {
+  state.alertAll = all;
+  if (!fpFresh) fpAlertsSync();
   const box = $("alertHistList");
   const f = state.alertFilter;
   $("alertFilter").value = f || "";
@@ -250,14 +284,20 @@ function renderAlertHistory(all) {
   const chip = $("alertRangeChip");
   chip.hidden = !rg;
   if (rg) chip.firstElementChild.textContent = rg.label;
-  const eps = groupEpisodes(all);
+  const eps = groupEpisodes((all || []).concat(state.fpAlerts || []));
   if (dv) alCxFetch(eps, all, dv);
   const own = (e) => !dv || (dv === "radiacode" ? isRcEv(e) : !isRcEv(e));
   const devOk = (e) => own(e) || AL_CX_OK.get(e.id) === true;
   const list = eps.filter((e) => (!f || (f === "retro" ? e.retro : f === "live" ? !e.retro : lvlCls(e) !== "atencao"))
     && devOk(e) && (!rg || (e.time >= rg.from && e.time < rg.to)));
-  const nOwn = list.filter(own).length, nOt = list.length - nOwn;
+  const nFp = list.filter((e) => e.fp).length;
+  const nOwn = list.filter((e) => own(e) && !e.fp).length, nOt = list.length - nOwn - nFp;
   $("alertCount").textContent = (nOwn === 1 ? "1 alerta" : `${nOwn} alertas`) + (nOt === 1 ? " + 1 confirmado" : nOt ? ` + ${nOt} confirmados` : "");
+  if (nFp) {
+    const fpc = document.createElement("span");
+    fpc.textContent = nFp === 1 ? "+ 1 falso positivo" : `+ ${nFp} falsos positivos`;
+    $("alertCount").append(" ", fpc);
+  }
   // o detalhe sai da lista antes de limpar (abaixo de 900 px ele mora nela)
   const det = $("aDetail");
   if (box.contains(det)) document.querySelector("#pageAlertas .a-grid").appendChild(det);
@@ -336,6 +376,18 @@ function drawAlertDetail(d) {
   $("btnAdWhy").hidden = !d || !api.GetWhyRise;
   // alerta encerrado: pode ser marcado como falso positivo (3.1.2)
   $("btnAdFp").hidden = !d || !api.MarkFalsePositive || d.event.active || !(d.event.end || d.event.retro);
+  // 3.6.2: o marcado mostra a faixa e o botão vira "Desfazer falso positivo"
+  const fpOn = !!(d && d.event.fp);
+  $("btnAdFp").textContent = fpOn ? "Desfazer falso positivo" : "Falso positivo";
+  $("btnAdFp").title = fpOn ? "O alerta volta a contar, aqui e no celular" : "Leitura errada do aparelho, não radiação";
+  $("adFpBan").hidden = !fpOn;
+  $("aDetail").classList.toggle("fp", fpOn);
+  if (fpOn) {
+    $("btnAdWhy").hidden = true;
+    $("adFpBan").innerHTML = `${lvIconHollow(lvlCls(d.event) in LV_HOLLOW ? lvlCls(d.event) : "atencao", 14)}<span><b></b> </span>`;
+    $("adFpBan").querySelector("b").textContent = d.event.fpAt ? `Marcado como falso positivo em ${ddmm(d.event.fpAt)}.` : "Marcado como falso positivo.";
+    $("adFpBan").querySelector("span").append("Leitura errada do aparelho, não radiação. Fica de fora da dose, dos picos, da contagem de alertas e do PDF.");
+  }
   if (!d) {
     svg.innerHTML = "";
     $("adTitle").textContent = "Detalhe do alerta";
@@ -353,6 +405,7 @@ function drawAlertDetail(d) {
   const val = (v) => (inUSv ? usvVal(v) : `${fmt(v, 0)} CPM`);
   const peakV = rc || !inUSv ? e.peak : e.peakUSv || e.peak;
   $("adTitle").textContent = `${lvlName(e)} no ${rc ? "RC102" : "GMC-800"}` + (e.active ? " · ativo agora" : "");
+  if (e.fp) $("adTitle").insertAdjacentHTML("afterbegin", lvIconHollow(lv in LV_HOLLOW ? lv : "atencao", 14));
   const dt = new Date(e.time);
   $("adWhen").textContent = `${dt.toLocaleDateString(LOCALE, { weekday: "long" })}, ${ddmm(e.time)} ${hhmm(e.time)}`;
   // os 3 números: pico, duração e limite
@@ -473,7 +526,12 @@ function setupAlertDetail() {
     const e = (state.alertList || []).find((x) => x.id === state.alertSel) || d.event;
     whyFromAlert(e);
   });
-  $("btnAdFp").addEventListener("click", () => { const d = state.ad; if (d) fpMark(d); });
+  $("btnAdFp").addEventListener("click", async () => {
+    const d = state.ad;
+    if (!d) return;
+    if (!d.event.fp) return fpMark(d);
+    if (await askConfirm({ title: "Desfazer o falso positivo?", text: "O alerta volta a contar aqui e no celular, e o minuto volta como estava.", ok: "Desfazer" })) fpUndo(d.event.fp);
+  });
   // alerta ativo: atualiza o gráfico a cada 5 s enquanto a tela Alertas estiver aberta
   setInterval(() => { if (state.view === "alertas" && state.ad && state.ad.event.active) loadAlertDetail(); }, 5000);
 }
@@ -515,26 +573,36 @@ function wireAlertHistory() {
 }
 
 // ---------- falso positivo (3.1.2) ----------
-// O alerta que não foi radiação (leitura torta do aparelho) sai da lista, das
-// contas e do PDF, aqui e no celular. No RC102 o minuto é refeito sem a
+// O alerta que não foi radiação (leitura torta do aparelho) sai das
+// contas e do PDF (na lista fica vazado desde a 3.6.2), aqui e no celular. No RC102 o minuto é refeito sem a
 // leitura errada. Desfaz em Configurações › Níveis e alarmes › Falsos positivos.
 async function fpMark(d) {
   const e = d.event, rc = d.device === "radiacode";
   const peak = rc ? e.peak : e.peakUSv || 0;
-  const text = [`O alerta de ${lvlName(e)} das ${hhmm(e.time)} (${ddmm(e.time)}) sai da lista aqui e no celular.`];
+  const text = [`O alerta de ${lvlName(e)} das ${hhmm(e.time)} (${ddmm(e.time)}) continua na lista, vazado, mas sai da dose, dos picos, das contas e do PDF, aqui e no celular.`];
   if (rc && peak) text.push(`O minuto ${hhmm(e.peakAt || e.time)} é refeito sem a leitura de ${usvVal(peak)}.`);
-  text.push("Dá para desfazer em Configurações › Níveis e alarmes › Falsos positivos.");
+  text.push("Dá para desfazer no próprio alerta ou em Configurações › Níveis e alarmes › Falsos positivos.");
   if (!(await askConfirm({ title: "Marcar como falso positivo?", text, ok: "Marcar" }))) return;
   let f;
   try { f = await call(api.MarkFalsePositive, e.id); } catch (x) { return; }
-  toastBox("Marcado como falso positivo", "O alerta saiu da lista aqui e no celular.", { action: ["Desfazer", () => fpUndo(f.id)] });
-  await refreshAlerts();
+  toastBox("Marcado como falso positivo", "O alerta continua na lista, vazado, e saiu das contas aqui e no celular.", { action: ["Desfazer", () => fpUndo(f.id)] });
+  await fpRefreshKeep(f.id);
   fpLoadList();
 }
-async function fpUndo(id) {
-  try { await call(api.UnmarkFalsePositive, id); } catch (x) { return; }
-  toast("Alerta de volta na lista.");
+// depois de marcar ou desfazer, o mesmo alerta continua escolhido
+async function fpRefreshKeep(fp, was) {
   await refreshAlerts();
+  await fpAlertsSync();
+  // desfeito: volta a ser um alerta comum (às vezes junto do episódio dele)
+  const ep = (state.alertList || []).find((x) => (fp ? x.fp === fp
+    : !x.fp && was && (x.device || "") === (was.device || "") && x.time <= was.time && was.time <= (x.end || x.time)));
+  if (ep && ep.id !== state.alertSel) selectAlert(ep.id);
+}
+async function fpUndo(id) {
+  const was = (state.alertList || []).find((x) => x.fp === id);
+  try { await call(api.UnmarkFalsePositive, id); } catch (x) { return; }
+  toast("O alerta voltou a contar.");
+  await fpRefreshKeep("", was);
   fpLoadList();
 }
 async function fpLoadList() {
@@ -561,7 +629,7 @@ async function fpLoadList() {
     const b = document.createElement("button");
     b.type = "button"; b.className = "btn small"; b.textContent = "Desfazer";
     b.addEventListener("click", async () => {
-      if (await askConfirm({ title: "Desfazer o falso positivo?", text: "O alerta volta para a lista aqui e no celular, e o minuto volta como estava.", ok: "Desfazer" })) fpUndo(f.id);
+      if (await askConfirm({ title: "Desfazer o falso positivo?", text: "O alerta volta a contar aqui e no celular, e o minuto volta como estava.", ok: "Desfazer" })) fpUndo(f.id);
     });
     li.append(info, b);
     ul.appendChild(li);

@@ -14,6 +14,7 @@ func GetAlertDetail(int64) (app.AlertDetail, error)
 func GetChart(string) (app.Chart, error)
 func GetCloud() (app.CloudInfo)
 func GetEvents(string) ([]app.Event)
+func GetFalsePosAlerts() ([]app.Event)
 func GetFalsePositives() ([]app.FalsePos)
 func GetLogs(app.LogQuery) (app.LogResult, error)
 func GetMeasure() (app.MeasureState)
@@ -62,7 +63,7 @@ type app.CloudLoginDone {info app.CloudInfo; next string; lastUp int64}
 type app.DevLive {connected bool; state string; since int64; last int64; lastGood int64; countsOffline bool}
 type app.DistFit {points []app.DistPoint; k float64; chi2 float64; verdict string; title string; text string}
 type app.DistPoint {cm float64; netUSv float64; errUSv float64; predict float64; seconds int; lost bool}
-type app.Event {id int64; time int64; text string; kind string; level string; cpm float64; peak float64; peakAt int64; end int64; retro bool; active bool; demo bool; device string; endReason string; usv float64; peakUSv float64; usvPerCPM float64}
+type app.Event {id int64; time int64; text string; kind string; level string; cpm float64; peak float64; peakAt int64; end int64; retro bool; active bool; demo bool; device string; endReason string; usv float64; peakUSv float64; usvPerCPM float64; fp string; fpAt int64}
 type app.FalsePos {id string; on bool; t int64; device string; level string; time int64; end int64; peak float64; peakUSv float64; alerts [][]string; minutes []app.fpMinute}
 type app.InvSq {d1 float64; d2 float64; n1 float64; n2 float64; ratio float64; expect float64; power float64; errPow float64; ok bool; text string}
 type app.IsoGuess {group string; nuclides []string; kev []float64; lines int; of int; conf float64}
