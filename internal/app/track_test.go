@@ -1,6 +1,7 @@
 package app
 
 import (
+	"encoding/json"
 	"strings"
 	"testing"
 	"time"
@@ -134,5 +135,50 @@ func TestTrackFollowsLeaveHome(t *testing.T) {
 	_, _ = a.LeaveHome(false, true)
 	if s := a.GetTrackNow(); s.Rec {
 		t.Fatalf("começou com o automático desligado: %+v", s)
+	}
+}
+
+func TestTrackRctrk(t *testing.T) {
+	t0 := time.Date(2026, 12, 21, 10, 0, 0, 0, time.UTC).UnixMilli()
+	tr := Track{ID: t0, Start: t0}
+	pts := []TrackPt{
+		{T: t0, Lat: -23.5, Lon: -46.6, Acc: 4, USv: 0.12, CPS: 7.5},
+		{T: t0 + 2000, Lat: -23.501, Lon: -46.6, Acc: 0}, // sem taxa: fora dos markers, conta na distância
+		{T: t0 + 4000, Lat: -23.502, Lon: -46.6, Acc: 3.25, USv: 0.0915, CPS: 7.72},
+	}
+	data, err := trackRctrk(tr, pts)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var f struct {
+		Sv      bool `json:"sv"`
+		Periods []struct{ Start, End, Distance int64 }
+		Devices []string
+		ID      string
+		Markers []struct {
+			Date                     int64
+			CountRate, DoseRate, Acc float64
+		}
+	}
+	if err := json.Unmarshal([]byte(data), &f); err != nil {
+		t.Fatal(err)
+	}
+	if f.Sv || len(f.Markers) != 2 || f.Markers[1].DoseRate != 9.15 || f.Markers[1].CountRate != 7.72 || f.Markers[1].Date != t0/1000+4 {
+		t.Fatalf("markers: %+v", f)
+	}
+	if f.Markers[0].DoseRate != 12 || f.Markers[0].Acc != 4 {
+		t.Fatalf("1º marker: %+v", f.Markers[0])
+	}
+	if len(f.Periods) != 1 || f.Periods[0].Distance < 210 || f.Periods[0].Distance > 235 || f.Periods[0].End != t0/1000+4 {
+		t.Fatalf("período: %+v", f.Periods)
+	}
+	if len(f.Devices) != 1 || f.Devices[0] != "RC-102" || len(f.ID) != 36 {
+		t.Fatalf("devices/id: %+v %q", f.Devices, f.ID)
+	}
+	if d2, _ := trackRctrk(tr, pts); d2 != data {
+		t.Fatal("o mesmo trecho devia dar o mesmo arquivo (id fixo)")
+	}
+	if _, err := trackRctrk(tr, pts[1:2]); err == nil {
+		t.Fatal("sem taxa devia dar erro")
 	}
 }

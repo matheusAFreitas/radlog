@@ -1,5 +1,19 @@
 # Versões
 
+## 3.8.0
+- Celular, Trilha: novo botão "Radiaverse (.rctrk)" ao lado do GPX. Salva
+  a trilha no formato do app oficial da Radiacode em Downloads > RadLog,
+  pronta para subir no radiaverse.com. Leva só o trecho verde (o corte
+  continua valendo), só os pontos com a taxa do RC102 e não leva o número
+  de série do aparelho.
+
+**English**
+- Phone, Track: new "Radiaverse (.rctrk)" button next to GPX. It saves the
+  track in the official Radiacode app's format to Downloads > RadLog, ready
+  to upload at radiaverse.com. It carries only the green part (the cut
+  still applies), only the points with the RC102 rate, and not the
+  device's serial number.
+
 ## 3.7.2
 - Celular: "Exportar GPX" da trilha agora salva o arquivo direto em
   Downloads > RadLog, sem abrir o menu de compartilhar. Aparece um aviso
