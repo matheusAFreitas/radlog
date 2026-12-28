@@ -584,7 +584,7 @@ function trilha() {
     const last = cur.pts.length ? cur.pts[cur.pts.length - 1] : null;
     const badge = last ? `<span class="mapbadge" id="tkNow" style="color:${tkColor(last.usv, s.avg, s.peak)}">${last.usv > 0 ? esc(usv(last.usv)) + " µSv/h" : esc(T("sem leitura do RC102"))}</span>` : `<span class="mapbadge">${esc(T("Esperando o GPS…"))}</span>`;
     h += mapHTML("tkMap", badge) + `<div id="tkLg">${tkLegend(s)}</div>`;
-    h += `<div class="three" id="tkStats">${tkStats(s)}</div>`;
+    h += `<div class="tkStats" id="tkStats">${tkStats(s)}</div>`;
     h += `<div class="acts"><button class="btn sm" id="tkMark">${esc(T("Marcar ponto"))}</button><button class="btn sm stop" id="tkStopB">${esc(T("Parar"))}</button></div>`;
     h += `<span class="small" id="tkFoot">${esc(tkFoot(s))}</span>`;
   } else {
@@ -668,7 +668,7 @@ function trilhaDet() {
     + `<div class="rng" id="tkdRng"><div class="rl"></div><div class="rf" style="left:${pc(s.cutFrom)}%;right:${(100 - pc(s.cutTo)).toFixed(2)}%"></div><button class="rh" data-h="0" style="left:${pc(s.cutFrom)}%" aria-label="${esc(T("Começo"))}"></button><button class="rh" data-h="1" style="left:${pc(s.cutTo)}%" aria-label="${esc(T("Fim"))}"></button></div>`
     + `<div class="mlab"><span>${esc(hhmm(s.start))}${s.auto ? " " + esc(T("saí de casa")) : ""}</span><span>${esc(hhmm(tkEnd(s)))} ${esc(T("fim"))}</span></div>`
     + `<span class="small">${esc(s.cutSet ? T("Corte escolhido por você.") : T("Corte automático: {0} min no começo e no fim.", cutMin))} ${esc(T("Arraste as bolinhas pra cortar mais."))}${s.cutSet ? ` <button class="lnk" id="tkdAuto">${esc(T("Voltar ao automático"))}</button>` : ""}</span></div>`;
-  h += `<div class="three"><div><div class="k">${esc(T("Pico"))}</div><div class="v" style="color:${s.peak > 0 ? "#F0656A" : "inherit"}">${s.peak > 0 ? esc(usv(s.peak)) : "—"}</div><div class="d">${s.peak > 0 ? esc("µSv/h · " + hhmm(s.peakAt)) : ""}</div></div>`
+  h += `<div class="tkStats"><div><div class="k">${esc(T("Pico"))}</div><div class="v" style="color:${s.peak > 0 ? "#F0656A" : "inherit"}">${s.peak > 0 ? esc(usv(s.peak)) : "—"}</div><div class="d">${s.peak > 0 ? esc("µSv/h · " + hhmm(s.peakAt)) : ""}</div></div>`
     + `<div><div class="k">${esc(T("Média"))}</div><div class="v">${s.avg > 0 ? esc(usv(s.avg)) : "—"}</div><div class="d">µSv/h</div></div>`
     + `<div><div class="k">${esc(T("Dose"))}</div><div class="v">${esc(fmt(s.dose || 0, (s.dose || 0) < 1 ? 2 : 1))}</div><div class="d">µSv</div></div></div>`;
   h += `<button class="btn" id="tkdGpx">${esc(T("Exportar GPX"))}</button>`;
@@ -836,6 +836,9 @@ function bsChart() {
     + (sm.length > 1 ? `<path d="${line(sm, (p) => p.v)}" fill="none" stroke="#F472B6" stroke-width="2" vector-effect="non-scaling-stroke"/>` : "")
     + `</svg>`;
 }
+// cor da barra: quantas vezes o fundo. Até 1,5× é verde (na média Rápida o
+// fundo sozinho já balança uns 30%); laranja a partir de 3×; sem fundo, cinza
+const bsCol = (r) => (!(r > 0) ? "var(--dim)" : r < 1.5 ? "var(--accent)" : r < 3 ? "var(--att)" : "var(--alarm)");
 // partes que mudam a cada 0,5 s (sem redesenhar a tela: o toque nos botões não se perde)
 function bsParts() {
   const v = bs.sm, ref = bsRef(), ratio = ref > 0 ? v / ref : 0, tr = bsTrend();
@@ -848,7 +851,7 @@ function bsParts() {
     bsN: bsNum(v),
     bsTr: tr === "up" ? `<span style="color:#F5B84A">▲ ${esc(T("subindo"))}</span>` : tr === "down" ? `<span style="color:#7CC7FF">▼ ${esc(T("descendo"))}</span>` : tr === "flat" ? `<span style="color:var(--dim)">● ${esc(T("estável"))}</span>` : "",
     bsSub: sub,
-    bsBar: `<div class="f" style="width:${pc(v)}%"></div>` + (ref > 0 ? `<div class="mk ref" style="left:${pc(ref)}%"></div>` : "") + (bs.max > 0 ? `<div class="mk" style="left:${pc(bs.max)}%"></div>` : ""),
+    bsBar: `<div class="f" style="width:${pc(v)}%;background:${bsCol(ratio)}"></div>` + (ref > 0 ? `<div class="mk ref" style="left:${pc(ref)}%"></div>` : "") + (bs.max > 0 ? `<div class="mk" style="left:${pc(bs.max)}%"></div>` : ""),
     bsLab: `<span>${ref > 0 ? esc(T("fundo {0}", bsNum(ref))) : ""}</span><span>${bs.max > 0 ? esc(T("pico {0} · há {1} s", bsNum(bs.max), age)) : ""}</span>`,
     bsCh: bsChart(),
   };
@@ -1792,7 +1795,7 @@ function ajustes() {
   const tp = state.tkPrefs || { auto: true, cutMin: 10 };
   h += sec("trilha", T("Trilha")) + `<div class="list">`;
   h += set(T("Começar sozinha no \"Saí de casa\""), T("E para no \"Voltei\""), sw(tp.auto), "sTrkAuto");
-  h += set(T("Esconder do começo e do fim"), T("Pra não mostrar onde você mora no que sai do celular"), `<span class="step"><button data-cut="-5" aria-label="−">−</button><span class="mono">${esc(T("{0} min", tp.cutMin))}</span><button data-cut="5" aria-label="+">+</button></span>`);
+  h += set(T("Esconder do começo e do fim"), T("Pra não mostrar onde você mora no que sai do celular"), `<span class="cutStep"><button data-cut="-5" aria-label="−">−</button><span class="mono">${esc(T("{0} min", tp.cutMin))}</span><button data-cut="5" aria-label="+">+</button></span>`);
   h += `</div>`;
   h += sec("fp", T("Falsos positivos")) + `<div class="list">`;
   const fps = state.fps || [];
