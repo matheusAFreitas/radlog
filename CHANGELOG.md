@@ -1,5 +1,15 @@
 # Versões
 
+## 3.6.1
+- Celular em inglês: o motivo do fim do alerta ("RC102 desconectado",
+  "contador desconectado", "app fechado") aparecia em português na lista de
+  Alertas e no detalhe. Agora é traduzido.
+
+**English**
+- Phone in English: the reason an alert ended ("RC102 disconnected",
+  "counter disconnected", "app closed") showed in Portuguese in the Alerts
+  list and in the details. It is now translated.
+
 ## 3.6.0
 - Celular: visual de vidro. A barra de baixo flutua e deixa ver, desfocado,
   o que passa atrás dela; o topo, as folhas que abrem e os avisos também são
