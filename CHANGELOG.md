@@ -1,5 +1,19 @@
 # Versões
 
+## 3.9.1
+- Celular, Trilha: o GPS agora é pedido com precisão alta. Antes o Android
+  podia entregar só a posição aproximada do Wi-Fi/rede (20 a 50 m e com
+  intervalos longos) quando nenhum outro app estava usando o GPS, o que
+  pode deixar quase toda a trilha como "GPS fraco". Celular no bolso ou
+  dentro do carro também piora o sinal.
+
+**English**
+- Phone, Track: the GPS is now requested at high accuracy. Before, Android
+  could deliver only the rough Wi-Fi/network position (20 to 50 m and with
+  long gaps) when no other app was using the GPS, which can turn almost
+  the whole track into "weak GPS". A phone in a pocket or inside a car
+  also weakens the signal.
+
 ## 3.9.0
 - Celular, Trilha: pontos de GPS fraco (precisão pior que 20 m, ou que
   pulam para fora da rua e voltam, como perto de um túnel) não entram mais

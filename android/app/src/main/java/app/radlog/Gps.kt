@@ -6,6 +6,7 @@ import android.content.pm.PackageManager
 import android.location.Location
 import android.location.LocationListener
 import android.location.LocationManager
+import android.location.LocationRequest
 import android.os.Build
 import android.os.Looper
 import android.util.Log
@@ -47,7 +48,18 @@ object Gps {
         // o "fused" junta GPS, Wi-Fi e rede (melhor perto de prédios); sem ele, o GPS puro
         val prov = if (Build.VERSION.SDK_INT >= 31 && m.hasProvider(LocationManager.FUSED_PROVIDER)) LocationManager.FUSED_PROVIDER else LocationManager.GPS_PROVIDER
         return try {
-            m.requestLocationUpdates(prov, EVERY_MS, 0f, listener, Looper.getMainLooper())
+            if (Build.VERSION.SDK_INT >= 31) {
+                // 3.9.1: o pedido antigo (tempo, distância) sai em qualidade "balanceada":
+                // no fused isso é posição de Wi-Fi/rede (20–50 m, espaçada) quando nenhum
+                // outro app está usando o GPS. A trilha pede precisão alta de propósito.
+                val req = LocationRequest.Builder(EVERY_MS)
+                    .setQuality(LocationRequest.QUALITY_HIGH_ACCURACY)
+                    .setMinUpdateIntervalMillis(1000L)
+                    .build()
+                m.requestLocationUpdates(prov, req, ctx.mainExecutor, listener)
+            } else {
+                m.requestLocationUpdates(prov, EVERY_MS, 0f, listener, Looper.getMainLooper())
+            }
             lm = m
             on = true
             Log.i(TAG, "GPS ligado ($prov)")
